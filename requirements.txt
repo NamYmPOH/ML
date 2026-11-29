@@ -1,0 +1,3 @@
+numpy>=2.0
+scikit-learn>=1.5   # chỉ để đối chiếu kết quả Phần A
+pytest>=8.0

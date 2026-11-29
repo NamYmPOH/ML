@@ -1,0 +1,9 @@
+[project]
+name = "de5-housing"
+version = "0.1.0"
+description = "Đề tài 5: Cây quyết định, bagging, boosting – định giá căn hộ chung cư Hà Nội"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
