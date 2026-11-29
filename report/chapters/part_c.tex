@@ -1,0 +1,167 @@
+\chapter{Bài tập (Phần C)}
+\label{chap:C}
+
+Mọi số liệu trong chương được tái lập bằng \texttt{python scripts/part\_c.py} (kết quả ở
+\texttt{results/part\_c.json}, hình ở \texttt{report/figures/}). Logarit trong C.1 là cơ số 2 (bit) để
+khớp với Quinlan (1986).
+
+% ---------------------------------------------------------------------------------------------
+\section{C.1 – Dựng tay cây độ sâu 2 trên bảng PlayTennis}
+
+Bảng 14 mẫu của Quinlan (1986) có 4 thuộc tính phân loại (Outlook, Temperature, Humidity, Wind) và
+nhãn PlayTennis gồm 9 \emph{Yes}, 5 \emph{No}.
+
+\paragraph{Tạp chất tại gốc.}
+$H(S)=-\tfrac{9}{14}\log_2\tfrac{9}{14}-\tfrac{5}{14}\log_2\tfrac{5}{14}=0{,}940$;
+$G(S)=1-\big(\tfrac{9}{14}\big)^2-\big(\tfrac{5}{14}\big)^2=\tfrac{90}{196}=0{,}459$.
+
+\paragraph{Độ lợi tại gốc} (tách nhiều nhánh theo từng giá trị, kiểu ID3). Ví dụ với Outlook:
+Sunny $(2Y,3N)$, Overcast $(4Y,0N)$, Rain $(3Y,2N)$, nên
+$\mathrm{IG}=0{,}940-\big[\tfrac5{14}0{,}971+\tfrac4{14}\cdot0+\tfrac5{14}0{,}971\big]=0{,}247$ và
+$\Delta G=0{,}459-\tfrac{10}{14}\cdot0{,}48=0{,}116$.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Thuộc tính & Độ lợi thông tin (bit) & Độ giảm Gini \\
+\midrule
+Outlook     & \textbf{0,2467} & \textbf{0,1163} \\
+Humidity    & 0,1518 & 0,0918 \\
+Wind        & 0,0481 & 0,0306 \\
+Temperature & 0,0292 & 0,0187 \\
+\bottomrule
+\end{tabular}
+\caption{Độ lợi của từng thuộc tính tại gốc. Hai tiêu chí cho cùng thứ hạng.}
+\end{table}
+
+\paragraph{Tầng thứ hai.} Nhánh Overcast thuần nhất (4 Yes) nên là lá. Nhánh Sunny $(2Y,3N)$, tạp chất
+$0{,}971$ bit: Humidity tách thành High $(0Y,3N)$ và Normal $(2Y,0N)$, đều thuần nhất, độ lợi
+$0{,}971$ (Gini $0{,}48$), lớn hơn Temperature ($0{,}571$; $0{,}28$) và Wind ($0{,}020$; $0{,}013$).
+Nhánh Rain $(3Y,2N)$: Wind tách thành Weak $(3Y,0N)$ và Strong $(0Y,2N)$, độ lợi $0{,}971$ (Gini
+$0{,}48$), lớn hơn Humidity và Temperature ($0{,}020$; $0{,}013$). Cây thu được:
+\begin{center}
+\begin{tabular}{l}
+Outlook $=$ Overcast $\Rightarrow$ Yes\\
+Outlook $=$ Sunny: Humidity $=$ High $\Rightarrow$ No; Humidity $=$ Normal $\Rightarrow$ Yes\\
+Outlook $=$ Rain: Wind $=$ Weak $\Rightarrow$ Yes; Wind $=$ Strong $\Rightarrow$ No
+\end{tabular}
+\end{center}
+phân loại đúng cả 14 mẫu. \textbf{Gini và độ lợi thông tin cho cùng một cây} trên bộ dữ liệu này
+(điều thường gặp vì hai hàm có hình dạng gần nhau trên đơn hình, xem B.1).
+
+\paragraph{Đối chiếu với CART của nhóm.} CART chỉ tách nhị phân. Trên dữ liệu mã hóa one-hot, CART
+độ sâu 2 (cả Gini và entropy) chọn gốc \emph{Outlook $=$ Overcast?} (tách riêng 4 mẫu thuần nhất),
+rồi \emph{Humidity $=$ High?} cho 10 mẫu còn lại, đạt độ chính xác huấn luyện $12/14=85{,}7\%$. Cây
+ID3 nhiều nhánh đạt $100\%$ với cùng độ sâu vì một phép tách nhiều nhánh tương đương nhiều phép tách
+nhị phân. Đây là đánh đổi của CART: cây nhị phân cần sâu hơn nhưng tránh thiên lệch của ID3 về các
+thuộc tính có nhiều giá trị (xem C.3).
+
+% ---------------------------------------------------------------------------------------------
+\section{C.2 – Ba vòng AdaBoost bằng tay}
+
+Dữ liệu $x_i=i$ ($i=1,\dots,10$), $y=(+,+,+,-,-,-,+,+,+,-)$. Bộ học yếu là cây gốc
+$h(x)=s$ nếu $x\le\theta$, ngược lại $-s$. Khởi tạo $D_1(i)=0{,}1$.
+
+\paragraph{Vòng 1.} Hai cây gốc tốt nhất cùng có $\varepsilon=0{,}3$: ``$+1$ nếu $x\le3{,}5$'' (sai
+tại $x=7,8,9$) và ``$+1$ nếu $x\le9{,}5$'' (sai tại $x=4,5,6$); ta chọn cây thứ nhất (ngưỡng nhỏ
+hơn). $\alpha_1=\tfrac12\ln\tfrac{0{,}7}{0{,}3}=0{,}4236$, $Z_1=2\sqrt{0{,}3\cdot0{,}7}=0{,}9165$.
+Theo nhận xét sau Mệnh đề~\ref{md:b3b}, tổng trọng số mẫu sai và mẫu đúng sau cập nhật đều bằng
+$\tfrac12$, nên mẫu sai có trọng số $\tfrac{0{,}5}{3}=\tfrac16$ và mẫu đúng có
+$\tfrac{0{,}5}{7}=\tfrac1{14}$:
+\[D_2=\big(\tfrac1{14},\tfrac1{14},\tfrac1{14},\tfrac1{14},\tfrac1{14},\tfrac1{14},\tfrac16,\tfrac16,\tfrac16,\tfrac1{14}\big)
+\approx(0{,}0714,\dots,0{,}1667,0{,}1667,0{,}1667,0{,}0714).\]
+
+\paragraph{Vòng 2.} Cây ``$+1$ nếu $x\le9{,}5$'' sai tại $x=4,5,6$:
+$\varepsilon_2=\tfrac3{14}=0{,}2143$, $\alpha_2=\tfrac12\ln\tfrac{11}{3}=0{,}6496$,
+$Z_2=2\sqrt{\tfrac{3}{14}\cdot\tfrac{11}{14}}=0{,}8207$. Mẫu sai nhận tổng $\tfrac12$, tức
+$\tfrac16$ mỗi mẫu; mẫu đúng nhân với $\tfrac{1}{2(1-\varepsilon_2)}=\tfrac{7}{11}$:
+\[D_3=\big(\tfrac1{22},\tfrac1{22},\tfrac1{22},\tfrac16,\tfrac16,\tfrac16,\tfrac7{66},\tfrac7{66},\tfrac7{66},\tfrac1{22}\big),\]
+tức $0{,}0455$ tại $x\in\{1,2,3,10\}$, $0{,}1667$ tại $x\in\{4,5,6\}$ và $0{,}1061$ tại $x\in\{7,8,9\}$.
+
+\paragraph{Vòng 3.} Cây ``$-1$ nếu $x\le6{,}5$, ngược lại $+1$'' sai tại $x=1,2,3$ và $x=10$:
+$\varepsilon_3=\tfrac4{22}=0{,}1818$, $\alpha_3=\tfrac12\ln\tfrac{18}{4}=0{,}7520$,
+$Z_3=2\sqrt{\tfrac4{22}\cdot\tfrac{18}{22}}=0{,}7714$.
+
+\paragraph{Bộ phân loại tổng hợp.} $F=0{,}4236h_1+0{,}6496h_2+0{,}7520h_3$ cho
+$F=0{,}321$ tại $x\in\{1,2,3\}$, $-0{,}526$ tại $x\in\{4,5,6\}$, $0{,}978$ tại $x\in\{7,8,9\}$ và
+$-0{,}321$ tại $x=10$: dấu đúng ở cả 10 điểm.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{cccccc}
+\toprule
+Vòng $t$ & Cây gốc & $\varepsilon_t$ & $\alpha_t$ & Sai số huấn luyện & Cận $\prod_{s\le t}2\sqrt{\varepsilon_s(1-\varepsilon_s)}$ \\
+\midrule
+1 & $+1$ nếu $x\le3{,}5$ & 0,3000 & 0,4236 & 0,3 & 0,9165 \\
+2 & $+1$ nếu $x\le9{,}5$ & 0,2143 & 0,6496 & 0,3 & 0,7521 \\
+3 & $-1$ nếu $x\le6{,}5$ & 0,1818 & 0,7520 & 0,0 & 0,5802 \\
+\bottomrule
+\end{tabular}
+\caption{Ba vòng AdaBoost. Số tính tay trùng với \texttt{trees.AdaBoostClassifier} đến 4 chữ số.
+Sai số huấn luyện luôn nằm dưới cận B.3; ở vòng 2 sai số chưa giảm nhưng cận vẫn giảm.}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\section{C.3 – Độ quan trọng của một biến nhiễu nhiều giá trị}
+\label{sec:c3}
+
+\paragraph{Thiết kế.} Dữ liệu chung cư Hà Nội 2024 (Thảo và cộng sự, 2024): 12\,141 tin sau khi lọc,
+24 đặc trưng, mục tiêu $\log$(giá/m²). Thêm cột \emph{ID ngẫu nhiên}: một hoán vị của
+$0,\dots,n-1$, tức mỗi tin một giá trị khác nhau và hoàn toàn không mang thông tin về giá. Chia
+ngẫu nhiên 80/20. So sánh ba thước đo:
+\begin{itemize}
+\item \textbf{MDI} (độ giảm tạp chất trung bình) của rừng ngẫu nhiên tự cài (100 cây, $m=d/3$,
+cây đầy đủ), tính trên dữ liệu huấn luyện;
+\item \textbf{độ quan trọng hoán vị}: mức tăng MSE trên tập kiểm tra khi hoán vị ngẫu nhiên cột đó
+(trung bình 5 lần), cùng mô hình;
+\item \textbf{SHAP}: $\frac1n\sum_i|\phi_j(x_i)|$ trên tập kiểm tra, tính bằng TreeSHAP chính xác
+(\texttt{pred\_contribs} của XGBoost) cho một mô hình XGBoost huấn luyện trên cùng dữ liệu.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Đặc trưng & MDI & Hoán vị ($\Delta$MSE) & SHAP \\
+\midrule
+Quận/Huyện        & 0,265 & 0,0638 & 0,114 \\
+Diện tích         & 0,181 & 0,0258 & 0,049 \\
+\textbf{ID ngẫu nhiên} & \textbf{0,083} & \textbf{$-$0,0000} & \textbf{0,009} \\
+Nội thành         & 0,055 & 0,0233 & 0,043 \\
+Loại hình chung cư & 0,044 & 0,0062 & 0,014 \\
+\midrule
+Hạng của ID ngẫu nhiên (trên 25) & \textbf{3} & \textbf{25} & \textbf{12} \\
+\bottomrule
+\end{tabular}
+\caption{Độ quan trọng của 5 đặc trưng đứng đầu theo MDI. RMSE kiểm tra của rừng: 0,200 trên thang log.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{c3_importance.png}
+\caption{Ba thước đo độ quan trọng; thanh đỏ là cột ID ngẫu nhiên.}
+\end{figure}
+
+\paragraph{Nhận xét.}
+\begin{enumerate}
+\item \textbf{MDI thiên lệch mạnh về biến nhiều giá trị.} Cột ID vô nghĩa đứng thứ 3, trên cả biến
+Nội thành. Lý do: một biến có $n$ giá trị phân biệt cho cây rất nhiều ngưỡng để chọn; ở các nút sâu
+(ít mẫu), luôn có một ngưỡng tách ngẫu nhiên làm giảm tạp chất \emph{trên dữ liệu huấn luyện}
+(B.1: mọi phép tách đều có $\Delta I\ge0$), và MDI cộng dồn các mức giảm này dù chúng là quá khớp.
+\item \textbf{Độ quan trọng hoán vị trên tập kiểm tra loại bỏ được thiên lệch}: hoán vị cột ID không
+làm tăng sai số kiểm tra ($\Delta$MSE $\approx0$, xếp cuối), vì các phép tách theo ID không tổng quát
+hóa.
+\item \textbf{SHAP} đặt ID ở giữa (hạng 12): SHAP giải thích \emph{mô hình}, mà mô hình XGBoost có
+dùng ID (do quá khớp) nên ID nhận một phần đóng góp, nhưng nhỏ hơn nhiều so với các biến thật.
+SHAP tính trên tập kiểm tra nên ít thiên lệch hơn MDI, nhưng không đo trực tiếp khả năng dự đoán như
+độ quan trọng hoán vị.
+\item \textbf{Hệ quả cho Phần D}: không dùng MDI để diễn giải; dùng độ quan trọng hoán vị trên tập
+kiểm tra và SHAP. Cần đặc biệt cẩn thận với các biến nhiều giá trị như Dự án, Đường/Phố, Mã tin.
+\end{enumerate}
+
+% ---------------------------------------------------------------------------------------------
+\section{C.4 – Sai số ngoài túi theo số cây và kiểm định chéo}
+\label{sec:c4}
+
+\input{chapters/part_c4_results}

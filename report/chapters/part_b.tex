@@ -1,0 +1,266 @@
+\chapter{Chứng minh lý thuyết (Phần B)}
+\label{chap:B}
+
+Chương này chứng minh năm mệnh đề nền tảng của cây quyết định và các phương pháp tổ hợp. Sau mỗi
+chứng minh, mục \emph{Kiểm chứng số} chỉ ra kết quả tương ứng thu được từ cài đặt ở Phần A.
+
+\section*{Ký hiệu}
+Với bài toán phân loại $K$ lớp, $\Delta_K=\{p\in\mathbb{R}^K: p_k\ge 0,\ \sum_k p_k=1\}$ là đơn hình
+xác suất. Một nút $t$ chứa các mẫu có tổng trọng số $w_t>0$ và vector tỷ lệ lớp có trọng số
+$p(t)\in\Delta_K$. Phép tách chia $t$ thành hai con $t_L,t_R$ với $w_t=w_L+w_R$. Tạp chất của nút
+là $I(t)=\phi(p(t))$ với $\phi$ là chỉ số Gini hoặc entropy, và độ giảm tạp chất là
+\[
+  \Delta I = I(t) - \tfrac{w_L}{w_t} I(t_L) - \tfrac{w_R}{w_t} I(t_R).
+\]
+Quy ước $0\log 0=0$; $\log$ là logarit tự nhiên.
+
+% ---------------------------------------------------------------------------------------------
+\section{B.1 – Tính lõm của Gini và entropy; độ giảm tạp chất không âm}
+
+\begin{menhde}\label{md:b1}
+Các hàm $G(p)=1-\sum_{k=1}^K p_k^2$ và $H(p)=-\sum_{k=1}^K p_k\log p_k$ lõm trên $\Delta_K$
+(thậm chí lõm chặt). Hệ quả: với mọi phép tách, $\Delta I\ge 0$; dấu bằng xảy ra khi và chỉ khi
+$p(t_L)=p(t_R)$ (với điều kiện $w_L,w_R>0$).
+\end{menhde}
+
+\begin{proof}
+\emph{Gini.} $G$ là hàm bậc hai với ma trận Hessian $\nabla^2 G(p)=-2I_K$, xác định âm, nên $G$ lõm
+chặt trên $\mathbb{R}^K$ và do đó trên tập lồi $\Delta_K$. Cụ thể, với $p\ne q$ và
+$\lambda\in(0,1)$:
+\[
+G(\lambda p+(1-\lambda)q)-\lambda G(p)-(1-\lambda)G(q)=\lambda(1-\lambda)\|p-q\|^2>0.
+\]
+Đẳng thức này kiểm tra trực tiếp bằng khai triển
+$\|\lambda p+(1-\lambda)q\|^2=\lambda\|p\|^2+(1-\lambda)\|q\|^2-\lambda(1-\lambda)\|p-q\|^2$.
+
+\emph{Entropy.} Xét $h(x)=-x\log x$ trên $[0,1]$ (với $h(0)=0$). Hàm $h$ liên tục trên $[0,1]$ và
+$h''(x)=-1/x<0$ trên $(0,1]$, nên $h$ lõm chặt trên $[0,1]$ (một hàm liên tục trên đoạn, lõm chặt
+trên phần trong thì lõm chặt trên cả đoạn). $H(p)=\sum_k h(p_k)$ là tổng các hàm lõm của từng tọa
+độ, nên lõm. Lõm chặt: nếu $p\ne q$ thì tồn tại $k$ với $p_k\ne q_k$, và số hạng thứ $k$ cho bất
+đẳng thức chặt, các số hạng còn lại cho bất đẳng thức không chặt.
+
+\emph{Độ giảm tạp chất.} Tỷ lệ lớp của nút cha là trung bình có trọng số của tỷ lệ lớp ở hai con:
+với lớp $k$,
+\[
+p_k(t)=\frac{\sum_{i\in t,\,y_i=k}w_i}{w_t}
+=\frac{w_L}{w_t}\cdot\frac{\sum_{i\in t_L,\,y_i=k}w_i}{w_L}+\frac{w_R}{w_t}\cdot\frac{\sum_{i\in t_R,\,y_i=k}w_i}{w_R}
+=\lambda\,p_k(t_L)+(1-\lambda)\,p_k(t_R),\quad \lambda=\tfrac{w_L}{w_t}\in(0,1).
+\]
+Áp dụng tính lõm của $\phi\in\{G,H\}$:
+$\phi(p(t))\ge\lambda\phi(p(t_L))+(1-\lambda)\phi(p(t_R))$, tức $\Delta I\ge 0$. Vì $\phi$ lõm
+chặt, dấu bằng xảy ra khi và chỉ khi $p(t_L)=p(t_R)$.
+\end{proof}
+
+\begin{nhanxet}
+Với hồi quy, tạp chất là phương sai có trọng số
+$I(t)=\frac{1}{w_t}\sum_{i\in t}w_i(y_i-\bar y_t)^2$ và
+$w_tI(t)=w_LI(t_L)+w_RI(t_R)+\frac{w_Lw_R}{w_t}(\bar y_L-\bar y_R)^2$ (phân tích phương sai), nên
+độ giảm tạp chất cũng không âm. Ở cài đặt A.1 ta dùng đúng đại lượng
+$\frac{S_L^2}{w_L}+\frac{S_R^2}{w_R}$ (với $S$ là tổng có trọng số của $y$), là phần duy nhất của
+tổng bình phương sai số hai con phụ thuộc vào vị trí tách.
+\end{nhanxet}
+
+\paragraph{Kiểm chứng số.} Trong \texttt{tests/test\_cart.py}, phép tách ở gốc do cài đặt chọn trùng
+với phép tách tìm bằng vét cạn mọi ngưỡng, cho cả ba tiêu chí Gini, entropy và sai số bình phương.
+
+% ---------------------------------------------------------------------------------------------
+\section{B.2 – Phương sai của trung bình các ước lượng tương quan}
+
+\begin{menhde}\label{md:b2}
+Cho $T_1,\dots,T_B$ cùng phân phối với $\Var(T_b)=\sigma^2$ và hệ số tương quan đôi một
+$\rho=\Cov(T_b,T_c)/\sigma^2$ ($b\ne c$). Khi đó
+\[
+\Var\Big(\frac1B\sum_{b=1}^B T_b\Big)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2 .
+\]
+\end{menhde}
+
+\begin{proof}
+Do tính song tuyến tính của hiệp phương sai,
+\[
+\Var\Big(\sum_b T_b\Big)=\sum_{b}\Var(T_b)+\sum_{b\ne c}\Cov(T_b,T_c)=B\sigma^2+B(B-1)\rho\sigma^2 .
+\]
+Chia cho $B^2$:
+$\frac{\sigma^2}{B}+\frac{(B-1)\rho\sigma^2}{B}=\rho\sigma^2+\frac{(1-\rho)\sigma^2}{B}$.
+\end{proof}
+
+\paragraph{Ý nghĩa đối với bagging và rừng ngẫu nhiên.} Mỗi cây $T_b$ là dự đoán tại một điểm $x$
+cố định của cây huấn luyện trên một mẫu bootstrap; ngẫu nhiên đến từ mẫu bootstrap (và từ việc lấy
+mẫu đặc trưng). Các cây cùng phân phối nên Mệnh đề~\ref{md:b2} áp dụng được. Khi $B\to\infty$, số
+hạng thứ hai biến mất nhưng số hạng $\rho\sigma^2$ \emph{không giảm theo $B$}: thêm cây không khắc
+phục được tương quan giữa các cây. Bagging thuần túy cho các cây rất giống nhau (cùng các đặc trưng
+mạnh ở gần gốc) nên $\rho$ lớn. Rừng ngẫu nhiên chỉ xét $m<d$ đặc trưng ngẫu nhiên tại mỗi nút, buộc
+các cây dùng các đặc trưng khác nhau, làm giảm $\rho$, đổi lại $\sigma^2$ (và độ chệch) tăng nhẹ vì
+mỗi cây yếu hơn. $m$ là siêu tham số cân bằng hai hiệu ứng này.
+
+\paragraph{Kiểm chứng số.} \texttt{test\_random\_features\_decorrelate\_trees}: hệ số tương quan
+trung bình giữa dự đoán của các cây trong rừng ngẫu nhiên (\texttt{max\_features=2}) nhỏ hơn của
+bagging trên cùng dữ liệu.
+
+% ---------------------------------------------------------------------------------------------
+\section{B.3 – AdaBoost: cộng dồn từng bước với mất mát mũ, cận sai số huấn luyện}
+
+Dữ liệu $(x_i,y_i)$, $y_i\in\{-1,+1\}$, $i=1,\dots,n$. AdaBoost khởi tạo $D_1(i)=1/n$; ở vòng $t$
+chọn bộ phân loại yếu $h_t:\mathcal X\to\{-1,+1\}$ có sai số có trọng số
+$\varepsilon_t=\sum_iD_t(i)\1\{h_t(x_i)\ne y_i\}\in(0,\tfrac12)$, đặt
+$\alpha_t=\frac12\ln\frac{1-\varepsilon_t}{\varepsilon_t}$ và cập nhật
+$D_{t+1}(i)=D_t(i)e^{-\alpha_ty_ih_t(x_i)}/Z_t$ với $Z_t$ là hằng số chuẩn hóa. Bộ phân loại tổng
+hợp là $\mathrm{sign}(F(x))$, $F=\sum_{t=1}^T\alpha_th_t$.
+
+\begin{menhde}[AdaBoost là mô hình cộng dồn từng bước]\label{md:b3a}
+Xét mô hình cộng dồn $F_t=F_{t-1}+\alpha h$ ($F_0=0$) và mất mát mũ
+$L(F)=\sum_{i=1}^n e^{-y_iF(x_i)}$. Tại vòng $t$, cặp $(h,\alpha)$ cực tiểu hóa $L(F_{t-1}+\alpha h)$
+là: $h_t$ có sai số có trọng số nhỏ nhất theo phân phối $D_t$, và
+$\alpha_t=\frac12\ln\frac{1-\varepsilon_t}{\varepsilon_t}$. Phân phối $D_{t}$ chính là trọng số
+$e^{-y_iF_{t-1}(x_i)}$ đã chuẩn hóa.
+\end{menhde}
+
+\begin{proof}
+Đặt $v_i^{(t)}=e^{-y_iF_{t-1}(x_i)}>0$. Vì $y_ih(x_i)=+1$ khi phân loại đúng và $-1$ khi sai,
+\[
+L(F_{t-1}+\alpha h)=\sum_i v_i^{(t)}e^{-\alpha y_ih(x_i)}
+=V\big[(1-\varepsilon)e^{-\alpha}+\varepsilon e^{\alpha}\big],
+\quad V=\sum_iv_i^{(t)},\ \ \varepsilon=\frac{\sum_iv^{(t)}_i\1\{h(x_i)\ne y_i\}}{V}.
+\]
+\emph{Chọn $h$.} Viết lại $V[e^{-\alpha}+\varepsilon(e^{\alpha}-e^{-\alpha})]$; với mọi $\alpha>0$
+biểu thức tăng theo $\varepsilon$, nên $h$ tối ưu là bộ phân loại có $\varepsilon$ nhỏ nhất theo trọng
+số $v^{(t)}/V$.
+
+\emph{Chọn $\alpha$.} Hàm $f(\alpha)=(1-\varepsilon)e^{-\alpha}+\varepsilon e^{\alpha}$ lồi chặt
+($f''>0$). Đạo hàm bằng không:
+$-(1-\varepsilon)e^{-\alpha}+\varepsilon e^{\alpha}=0\iff e^{2\alpha}=\frac{1-\varepsilon}{\varepsilon}
+\iff\alpha=\frac12\ln\frac{1-\varepsilon}{\varepsilon}$.
+
+\emph{Trọng số.} Bằng quy nạp: $v^{(1)}_i=1$ nên $v^{(1)}/V=D_1$. Nếu $D_t=v^{(t)}/\sum v^{(t)}$
+thì $v^{(t+1)}_i=v^{(t)}_ie^{-\alpha_ty_ih_t(x_i)}\propto D_t(i)e^{-\alpha_ty_ih_t(x_i)}\propto D_{t+1}(i)$.
+\end{proof}
+
+\begin{menhde}[Cận sai số huấn luyện]\label{md:b3b}
+Với $\gamma_t=\frac12-\varepsilon_t$,
+\[
+\frac1n\sum_{i=1}^n\1\{\mathrm{sign}(F(x_i))\ne y_i\}
+\le\prod_{t=1}^T 2\sqrt{\varepsilon_t(1-\varepsilon_t)}
+\le\exp\Big(-2\sum_{t=1}^T\gamma_t^2\Big).
+\]
+(Quy ước $\mathrm{sign}(0)$ được tính là sai.)
+\end{menhde}
+
+\begin{proof}
+\emph{Bước 1: $Z_t=2\sqrt{\varepsilon_t(1-\varepsilon_t)}$.} Theo chứng minh trên với $V=1$:
+$Z_t=\sum_iD_t(i)e^{-\alpha_ty_ih_t(x_i)}=(1-\varepsilon_t)e^{-\alpha_t}+\varepsilon_te^{\alpha_t}$.
+Thay $e^{\alpha_t}=\sqrt{(1-\varepsilon_t)/\varepsilon_t}$ được
+$Z_t=\sqrt{\varepsilon_t(1-\varepsilon_t)}+\sqrt{\varepsilon_t(1-\varepsilon_t)}$.
+
+\emph{Bước 2: trải công thức cập nhật.} Lặp $T$ lần:
+$D_{T+1}(i)=\frac1n\,\frac{e^{-y_i\sum_t\alpha_th_t(x_i)}}{\prod_tZ_t}=\frac{e^{-y_iF(x_i)}}{n\prod_tZ_t}$.
+Vì $\sum_iD_{T+1}(i)=1$, ta có $\frac1n\sum_ie^{-y_iF(x_i)}=\prod_tZ_t$.
+
+\emph{Bước 3: chặn mất mát 0--1.} Nếu $\mathrm{sign}(F(x_i))\ne y_i$ thì $y_iF(x_i)\le0$ nên
+$e^{-y_iF(x_i)}\ge1$; trường hợp còn lại $e^{-y_iF(x_i)}>0$. Do đó
+$\1\{\mathrm{sign}(F(x_i))\ne y_i\}\le e^{-y_iF(x_i)}$, lấy trung bình và dùng Bước 2 được bất
+đẳng thức thứ nhất.
+
+\emph{Bước 4.} Với $\varepsilon_t=\frac12-\gamma_t$:
+$2\sqrt{\varepsilon_t(1-\varepsilon_t)}=\sqrt{1-4\gamma_t^2}\le\sqrt{e^{-4\gamma_t^2}}=e^{-2\gamma_t^2}$,
+dùng $1-x\le e^{-x}$. Nhân các bất đẳng thức (các vế đều không âm) được bất đẳng thức thứ hai.
+\end{proof}
+
+\begin{nhanxet}
+Bất đẳng thức cho thấy sai số huấn luyện giảm theo cấp số mũ nếu mỗi bộ học yếu tốt hơn ngẫu nhiên
+một khoảng $\gamma_t\ge\gamma>0$: sai số $\le e^{-2T\gamma^2}$. Hệ quả phụ: sau khi cập nhật, $h_t$
+có sai số đúng bằng $\frac12$ theo $D_{t+1}$ (vì tổng trọng số mẫu sai và mẫu đúng sau cập nhật đều
+bằng $\varepsilon_te^{\alpha_t}/Z_t=(1-\varepsilon_t)e^{-\alpha_t}/Z_t=\frac12$), nên vòng sau
+không thể chọn lại đúng $h_t$.
+\end{nhanxet}
+
+\paragraph{Kiểm chứng số.} \texttt{test\_adaboost\_theory\_b3} kiểm tra trên 40 vòng: công thức
+$\alpha_t$, cả hai bất đẳng thức, tính cực tiểu của $\alpha_t$ theo mất mát mũ và tính chất sai số
+$\frac12$ sau cập nhật. Bài C.2 (Chương~\ref{chap:C}) minh họa bằng số cụ thể.
+
+% ---------------------------------------------------------------------------------------------
+\section{B.4 – Trọng số lá và độ lợi tách của tăng cường gradient bậc hai}
+
+Ở vòng $t$, mô hình hiện tại cho dự đoán $\hat y_i$. Ta cần thêm cây $f$ có $T$ lá, $f(x)=w_{q(x)}$
+với $q:\mathcal X\to\{1,\dots,T\}$ là hàm gán lá, cực tiểu hóa
+\[
+\mathcal{L}(f)=\sum_{i=1}^n\ell\big(y_i,\hat y_i+f(x_i)\big)+\Omega(f),\qquad
+\Omega(f)=\gamma T+\frac{\lambda}{2}\sum_{j=1}^Tw_j^2,
+\]
+với $\ell$ khả vi hai lần theo đối số thứ hai. Đặt $g_i=\partial_{\hat y}\ell(y_i,\hat y_i)$,
+$h_i=\partial^2_{\hat y}\ell(y_i,\hat y_i)$, $I_j=\{i:q(x_i)=j\}$, $G_j=\sum_{i\in I_j}g_i$,
+$H_j=\sum_{i\in I_j}h_i$. Giả thiết $H_j+\lambda>0$ với mọi $j$ (đúng khi $\ell$ lồi và
+$\lambda>0$, vì khi đó $h_i\ge0$).
+
+\begin{menhde}\label{md:b4}
+Với xấp xỉ Taylor bậc hai của $\mathcal L$ và cấu trúc cây $q$ cố định, trọng số lá tối ưu và giá
+trị mục tiêu tối ưu là
+\[
+w_j^\star=-\frac{G_j}{H_j+\lambda},\qquad
+\tilde{\mathcal L}^\star(q)=-\frac12\sum_{j=1}^T\frac{G_j^2}{H_j+\lambda}+\gamma T .
+\]
+Tách một lá thành hai lá $L,R$ (với $G=G_L+G_R$, $H=H_L+H_R$) làm mục tiêu giảm một lượng
+\[
+\mathrm{Gain}=\frac12\left[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}
+-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right]-\gamma .
+\]
+\end{menhde}
+
+\begin{proof}
+Khai triển Taylor bậc hai quanh $\hat y_i$:
+$\ell(y_i,\hat y_i+f_i)\approx\ell(y_i,\hat y_i)+g_if_i+\frac12h_if_i^2$. Bỏ hằng số
+$\sum_i\ell(y_i,\hat y_i)$ và nhóm theo lá (mỗi mẫu thuộc đúng một lá, $f_i=w_j$ khi $i\in I_j$):
+\[
+\tilde{\mathcal L}(w)=\sum_{j=1}^T\Big[G_jw_j+\frac12(H_j+\lambda)w_j^2\Big]+\gamma T .
+\]
+Hàm tách thành tổng các hàm bậc hai một biến độc lập theo từng $w_j$, mỗi hàm lồi chặt vì hệ số
+bậc hai $\frac12(H_j+\lambda)>0$. Cực tiểu của $aw+\frac b2w^2$ ($b>0$) đạt tại $w=-a/b$ với giá trị
+$-a^2/(2b)$, cho $w_j^\star$ và $\tilde{\mathcal L}^\star(q)$ như trên.
+
+Khi tách lá có $(G,H)$ thành $L,R$: số lá tăng 1 và phần đóng góp $-\frac12\frac{G^2}{H+\lambda}$
+được thay bằng $-\frac12\big(\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}\big)$; các lá khác
+không đổi. Lấy giá trị trước trừ giá trị sau được $\mathrm{Gain}$.
+\end{proof}
+
+\begin{nhanxet}
+(i) Với mất mát bình phương $\ell=\frac12(y-\hat y)^2$: $g_i=\hat y_i-y_i$, $h_i=1$, nên khi
+$\lambda=0$, $w_j^\star$ là trung bình phần dư trong lá – đúng là tăng cường gradient bậc nhất
+(A.3); test \texttt{test\_squared\_error\_lambda0\_equals\_first\_order\_gb} xác nhận hai cài đặt
+trùng nhau. (ii) $\lambda$ co trọng số lá về $0$; $\gamma$ là ngưỡng độ lợi tối thiểu cho mỗi phép
+tách (cắt tỉa). (iii) Cài đặt XGBoost bỏ hệ số $\frac12$ khi so độ lợi với tham số \texttt{gamma},
+nên \texttt{gamma} của XGBoost tương ứng với $2\gamma$ ở đây; điều này được xác nhận khi đối chiếu
+(Chương Phương pháp).
+\end{nhanxet}
+
+\paragraph{Kiểm chứng số.} \texttt{test\_leaf\_weight\_and\_gain\_formula\_b4}: trọng số lá và độ lợi
+của cây gốc khớp công thức tính tay từ $(G,H)$, và phép tách được chọn là phép có độ lợi lớn nhất
+trên mọi ngưỡng. Cài đặt A.4 khớp XGBoost (\texttt{tree\_method="exact"}) đến $10^{-4}$.
+
+% ---------------------------------------------------------------------------------------------
+\section{B.5 – Xác suất một mẫu nằm ngoài túi}
+
+\begin{menhde}\label{md:b5}
+Mẫu bootstrap gồm $n$ lần rút độc lập, đều, có hoàn lại từ $n$ mẫu. Xác suất một mẫu cố định không
+được rút lần nào là $\left(1-\frac1n\right)^n$, và $\left(1-\frac1n\right)^n\to e^{-1}\approx0{,}368$
+khi $n\to\infty$. Do đó tỷ lệ kỳ vọng các mẫu ngoài túi của mỗi cây là $(1-\frac1n)^n\approx36{,}8\%$
+và mỗi mẫu nằm ngoài túi của khoảng $Be^{-1}$ trong $B$ cây.
+\end{menhde}
+
+\begin{proof}
+Mỗi lần rút, mẫu $i$ \emph{không} được chọn với xác suất $1-\frac1n$; $n$ lần rút độc lập nên xác
+suất không bao giờ được chọn là $(1-\frac1n)^n$.
+
+Giới hạn: với $x\in[0,1)$ ta có $-\frac{x}{1-x}\le\ln(1-x)\le-x$ (vế phải từ $1-x\le e^{-x}$; vế
+trái từ $1+\frac{x}{1-x}=\frac1{1-x}\le e^{x/(1-x)}$). Với $x=\frac1n$ ($n\ge2$):
+\[
+-\frac{1}{1-1/n}\le n\ln\Big(1-\frac1n\Big)\le-1 .
+\]
+Hai vế ngoài cùng hội tụ về $-1$, nên theo định lý kẹp $n\ln(1-\frac1n)\to-1$ và do tính liên tục
+của hàm mũ, $(1-\frac1n)^n\to e^{-1}$.
+
+Tỷ lệ ngoài túi kỳ vọng: gọi $O_i=\1\{\text{mẫu }i\text{ ngoài túi}\}$; theo tính tuyến tính của
+kỳ vọng $\E\big[\frac1n\sum_iO_i\big]=(1-\frac1n)^n$. Các cây dùng mẫu bootstrap độc lập nên số cây
+mà mẫu $i$ nằm ngoài túi có phân phối $\mathrm{Bin}(B,(1-\frac1n)^n)$, kỳ vọng $B(1-\frac1n)^n$.
+\end{proof}
+
+\paragraph{Kiểm chứng số.} Với $n=442$ (dữ liệu diabetes, 200 cây), tỷ lệ ngoài túi thực nghiệm là
+$0{,}3674$, so với $(1-\frac1n)^n=0{,}3675$ và $e^{-1}=0{,}3679$. Khi rút $n/2$ mẫu, tỷ lệ là
+$(1-\frac1n)^{n/2}\approx e^{-1/2}$ (\texttt{test\_max\_samples\_subsampling}).

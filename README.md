@@ -1,7 +1,7 @@
 # Đề tài 5 – Cây quyết định, bagging, boosting: định giá căn hộ chung cư Hà Nội
 
 Nhóm 2: Lê Quang Thọ (232631054), Đặng Phương Nam (232631034).
-Kế hoạch: [../KE_HOACH.md](../KE_HOACH.md) · Nguồn dữ liệu: [../NGUON_DU_LIEU.md](../NGUON_DU_LIEU.md)
+Kế hoạch: [docs/KE_HOACH.md](docs/KE_HOACH.md) · Nguồn dữ liệu: [docs/NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md)
 
 ## Cài đặt
 

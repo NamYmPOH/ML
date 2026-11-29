@@ -1,0 +1,51 @@
+% Báo cáo Đề tài 5 – biên dịch bằng pdfLaTeX (Overleaf: Menu → Compiler → pdfLaTeX).
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\theoremstyle{plain}
+\newtheorem{menhde}{Mệnh đề}[chapter]
+\newtheorem{bode}[menhde]{Bổ đề}
+\theoremstyle{remark}
+\newtheorem*{nhanxet}{Nhận xét}
+\renewcommand{\proofname}{Chứng minh}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\1}{\mathbf{1}}
+
+\title{Đề tài 5: Cây quyết định, bagging, boosting\\[4pt]
+\large Ứng dụng định giá căn hộ chung cư tại Hà Nội}
+\author{Nhóm 2: Lê Quang Thọ (232631054), Đặng Phương Nam (232631034)}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% \input{chapters/part_a}   % Chương Phương pháp và cài đặt – sẽ viết
+\input{chapters/part_b}
+\input{chapters/part_c}
+% \input{chapters/part_d}   % Chương Ứng dụng – sẽ viết
+
+\begin{thebibliography}{9}
+\bibitem{quinlan86} J. R. Quinlan (1986). Induction of decision trees. \emph{Machine Learning}, 1(1), 81–106.
+\bibitem{breiman01} L. Breiman (2001). Random forests. \emph{Machine Learning}, 45(1), 5–32.
+\bibitem{freund97} Y. Freund, R. E. Schapire (1997). A decision-theoretic generalization of on-line learning and an application to boosting. \emph{J. Comput. Syst. Sci.}, 55(1), 119–139.
+\bibitem{friedman01} J. H. Friedman (2001). Greedy function approximation: a gradient boosting machine. \emph{Annals of Statistics}, 29(5), 1189–1232.
+\bibitem{chen16} T. Chen, C. Guestrin (2016). XGBoost: a scalable tree boosting system. \emph{KDD}.
+\bibitem{lundberg17} S. M. Lundberg, S.-I. Lee (2017). A unified approach to interpreting model predictions. \emph{NeurIPS}.
+\bibitem{hastie09} T. Hastie, R. Tibshirani, J. Friedman (2009). \emph{The Elements of Statistical Learning}, 2nd ed. Springer.
+\bibitem{tn8203} N. P. Thảo, L. T. Q. Anh, K. T. Tâm (2024). Hanoi Housing Prices Prediction. \url{https://github.com/TN8203/Hanoi-Housing-Prices-Prediction} (dữ liệu dùng cho Phần C.3, C.4).
+\end{thebibliography}
+\end{document}
