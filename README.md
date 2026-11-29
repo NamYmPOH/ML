@@ -20,7 +20,7 @@ Các test đối chiếu với scikit-learn tự bỏ qua (`skipped`) nếu khô
 | A.1 CART (Gini, entropy, MSE, cắt tỉa cost-complexity) | `src/trees/cart.py` | xong |
 | A.2 Bagging, rừng ngẫu nhiên, OOB | `src/trees/bagging.py` | xong |
 | A.3 AdaBoost, gradient boosting (bình phương, Huber) | `src/trees/boosting.py` | xong |
-| A.4 Boosting bậc hai kiểu XGBoost | `src/trees/xgb_like.py` | chưa |
+| A.4 Boosting bậc hai kiểu XGBoost | `src/trees/xgb_like.py` | xong |
 
 ## Ghi chú cài đặt CART
 
@@ -44,6 +44,14 @@ Các test đối chiếu với scikit-learn tự bỏ qua (`skipped`) nếu khô
 - Bài C.2 chạy bằng code: ε = 0,3 / 0,2143 / 0,1818; α = 0,4236 / 0,6496 / 0,7520; sai số huấn luyện 0,3 → 0,3 → 0 (cận 0,917 → 0,752 → 0,580).
 - **Gradient boosting** hồi quy: mất mát bình phương (F₀ = trung bình) hoặc Huber (F₀ = trung vị, δ = phân vị `alpha` của |phần dư| mỗi vòng, giá trị lá theo Friedman 2001); `learning_rate`, `subsample` (không hoàn lại), `staged_predict` cho dừng sớm.
 - Đối chiếu sklearn: mất mát bình phương khớp `train_score_` đến 1e-8 và dự đoán trên tập huấn luyện; Huber khớp vòng đầu đến 1e-3, sau 100 vòng lệch tích lũy (sklearn tính phân vị có trọng số theo cách riêng) nên chỉ so chất lượng.
+
+## Ghi chú boosting bậc hai (A.4)
+
+- `XGBLikeRegressor` (mất mát bình phương hoặc pseudo-Huber) và `XGBLikeClassifier` (logistic, hai lớp): trọng số lá w* = −G/(H+λ) và Gain theo B.4, tham lam chính xác, `min_child_weight`, `subsample`, `colsample_bytree`, `eval_set` + `predict(X, n_trees=k)` cho dừng sớm.
+- Như XGBoost: mở rộng nút khi độ lợi dương, sau đó cắt tỉa từ dưới lên các nút có Gain < 0 (giữ được phép tách yếu nếu bên dưới có phép tách mạnh).
+- **Quy ước γ:** XGBoost bỏ hệ số ½ khi so với `gamma`, nên `gamma` của XGBoost = 2γ trong công thức B.4. Test đối chiếu xác nhận điều này.
+- Đối chiếu XGBoost 3.4 (`tree_method="exact"`): bình phương, pseudo-Huber và logistic khớp đến 1e-4 trên tập huấn luyện (XGBoost tính ở float32).
+- Kiểm tra trường hợp đặc biệt: mất mát bình phương với λ = 0 trùng gradient boosting bậc nhất của A.3; 1 cây, η = 1, λ = 0 trùng CART.
 
 ## Ghi chú chung
 
