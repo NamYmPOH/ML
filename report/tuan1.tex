@@ -1,0 +1,106 @@
+% Mốc tuần 1 – Đề cương và kế hoạch dữ liệu. Biên dịch bằng pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+
+\title{Đề tài 5: Cây quyết định, bagging, boosting – định giá căn hộ chung cư Hà Nội\\[4pt]
+\large Báo cáo mốc tuần 1: Đề cương và kế hoạch dữ liệu}
+\author{\nhom}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Mục tiêu}
+Cài đặt từ đầu bằng NumPy các mô hình cây và tổ hợp cây (CART, bagging, rừng ngẫu nhiên, AdaBoost, tăng
+cường gradient, tăng cường bậc hai kiểu XGBoost), chứng minh các tính chất nền tảng, và áp dụng vào bài
+toán dự đoán $\log(\text{giá}/\text{m}^2)$ của căn hộ chung cư rao bán tại Hà Nội ($\log$ là logarit tự
+nhiên). Thang điểm: A 20, B 25, C 15, D 30, báo cáo–tái lập–bảo vệ 10.
+
+\section{Đề cương}
+\begin{enumerate}[label=\textbf{Phần \Alph*.}, leftmargin=*]
+\item \textbf{Cài đặt.} A.1 CART (Gini, entropy, sai số bình phương, cắt tỉa độ phức tạp chi phí); A.2
+bagging, rừng ngẫu nhiên (lấy mẫu đặc trưng tại mỗi nút), sai số ngoài túi; A.3 AdaBoost với cây gốc,
+tăng cường gradient (bình phương, Huber, hệ số co, lấy mẫu con); A.4 tăng cường bậc hai với
+$w_j^\star=-G_j/(H_j+\lambda)$. Mỗi thành phần đối chiếu với scikit-learn hoặc XGBoost bằng kiểm thử tự động.
+\item \textbf{Chứng minh.} B.1 Gini và entropy lõm $\Rightarrow$ độ giảm tạp chất $\ge0$; B.2
+$\Var(\frac1B\sum_bT_b)=\rho\sigma^2+\frac{1-\rho}B\sigma^2$; B.3 AdaBoost là cộng dồn từng bước cực tiểu
+mất mát mũ, $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$, sai số huấn luyện
+$\le\prod_t2\sqrt{\varepsilon_t(1-\varepsilon_t)}$; B.4 trọng số lá và độ lợi của XGBoost; B.5
+$\Pr(\text{mẫu ngoài túi})=(1-\frac1n)^n\to e^{-1}$.
+\item \textbf{Bài tập.} C.1 cây độ sâu 2 trên PlayTennis (độ lợi thông tin và Gini); C.2 ba vòng AdaBoost
+tính tay; C.3 độ quan trọng theo tạp chất, hoán vị, SHAP khi thêm cột mã định danh ngẫu nhiên; C.4 sai
+số ngoài túi theo số cây so với kiểm định chéo.
+\item \textbf{Ứng dụng.} D.1 dữ liệu; D.2 làm sạch và làm giàu; D.3 so sánh hedonic tuyến tính, rừng ngẫu
+nhiên, tăng cường gradient (bản của nhóm và thư viện); D.4 lưới, ngẫu nhiên, Optuna TPE cùng ngân sách;
+D.5 kiểm định chéo theo phường, tập kiểm tra theo thời gian, SHAP, đồ thị phụ thuộc riêng phần.
+\end{enumerate}
+
+\section{Kế hoạch dữ liệu}
+
+\subsection{Đánh giá nguồn (kiểm tra 29/11/2026)}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{3.1cm}p{4.2cm}p{6.6cm}}
+\toprule
+Nguồn & robots.txt / chặn bot & Kết luận \\
+\midrule
+batdongsan.com.vn & Cho phép, nhưng Cloudflare chặn mọi truy cập tự động & Không thu thập tự động (phải vượt chặn bot, trái yêu cầu của đề). \\
+nhatot / chotot & Cấm phân trang, tìm kiếm; Cloudflare & Điều khoản cấm đưa vào hệ thống truy tìm thông tin: không thu thập. \\
+homedy, mogi, alonhadat & Cho phép phần lớn & Điều khoản cấm sao chép khi chưa có văn bản đồng ý: không thu thập tự động. \\
+\bottomrule
+\end{tabular}
+\caption{Không nguồn nào cho phép rõ ràng việc thu thập tự động (chi tiết: \texttt{docs/NGUON\_DU\_LIEU.md}).}
+\end{table}
+
+\subsection{Phương án}
+Theo quy định của đề (nguồn không cho phép thu thập tự động thì dùng bộ dữ liệu đã công bố và bổ sung thủ
+công), nhóm dùng:
+\begin{enumerate}
+\item \textbf{Bộ dữ liệu đã công bố} của Thảo, Anh, Tâm (2024): khoảng 15\,100 tin rao bán chung cư Hà Nội
+lấy từ batdongsan.com.vn, đăng từ 31/01 đến 11/03/2024, tức 6 tuần (đủ yêu cầu $\ge4$ tuần). Mỗi tin có
+ngày đăng, nên vẫn tách được tuần cuối làm tập kiểm tra theo thời gian. Kho gốc không có giấy phép: chỉ dùng
+cho học tập, trích dẫn rõ, không phát hành lại; script \texttt{fetch\_tn8203.py} cố định commit để tái lập.
+\item \textbf{Bổ sung thủ công}: mẫu \texttt{data/manual/listings.csv} (cùng cột, thêm thời điểm thu thập và
+nguồn); bộ nạp dữ liệu tự gộp nếu có dòng.
+\item \textbf{Làm giàu} bằng dữ liệu mở: bảng ánh xạ phường/xã cũ $\to$ mới theo Nghị quyết
+1656/NQ-UBTVQH15 (CC BY 4.0), Nominatim ($\le1$ request/giây, User-Agent riêng, có cache, theo dự án chứ không
+theo tin), Overpass tải một lần ga đường sắt đô thị, trường học, công viên (ODbL).
+\end{enumerate}
+Không lưu thông tin cá nhân người đăng (tên, số điện thoại bị bỏ khỏi mọi bảng dùng để huấn luyện).
+
+\subsection{Quy trình xử lý}
+Lọc diện tích 15–500 m² và giá/m² ngoài phân vị 0,5\%–99,5\%; tách tin giá ``thỏa thuận''; bỏ trùng gần
+đúng (cùng dự án, số phòng ngủ, diện tích làm tròn 1 m², giá/m² lệch $<1\%$, giữ tin mới nhất); mã hóa
+biến phân loại bằng mã số nguyên (cây không cần one-hot); thêm 4 đặc trưng không gian (khoảng cách tới Hồ
+Gươm, ga đường sắt đô thị, công viên gần nhất; số trường trong 1 km).
+
+\section{Đánh giá và tái lập}
+Kiểm định chéo 5 phần gập theo Phường/Xã 2025; tập kiểm tra là tuần đăng cuối cùng, không dùng khi chọn mô
+hình; RMSE trên thang $\log$ và MAPE trên giá/m²; mọi kết quả là trung bình $\pm$ độ lệch chuẩn qua
+$\ge5$ phần gập hoặc hạt giống. Kho Git có \texttt{requirements.txt}, kiểm thử \texttt{pytest} và kịch bản
+\texttt{scripts/run\_all.py}.
+
+\section{Phân công và lịch}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{1.6cm}p{6.3cm}p{6.3cm}}
+\toprule
+& Lê Quang Thọ & Đặng Phương Nam \\
+\midrule
+Tuần 1 & Đánh giá nguồn dữ liệu; A.1 CART; B.1, B.2, B.5 & Dựng kho mã, khung kiểm thử; B.3, B.4 \\
+Tuần 2 & A.2 rừng ngẫu nhiên, OOB; C.1, C.4; D.2 làm sạch, địa chỉ 2025, OSM & A.3, A.4 boosting; C.2; bảng đối chiếu thư viện \\
+Tuần 3 & D.3–D.4 mô hình, tối ưu siêu tham số; datasheet & D.5 đánh giá, SHAP/PDP; C.3; model card \\
+\bottomrule
+\end{tabular}
+\end{table}
+Mỗi thành viên đọc và giải thích được toàn bộ chứng minh và mã của người kia (chuẩn bị vấn đáp).
+
+\section{Rủi ro}
+\begin{itemize}
+\item \emph{Không thu thập được dữ liệu mới:} dùng dữ liệu công bố 2024, nêu rõ giới hạn (dữ liệu trước sắp
+xếp hành chính, giá rao khác giá giao dịch).
+\item \emph{Cài đặt NumPy chậm:} vector hóa tìm ngưỡng bằng tổng tích lũy; dùng thư viện cho vòng tối ưu siêu
+tham số lớn, bản của nhóm cho so sánh chính.
+\item \emph{Rò rỉ dữ liệu:} bỏ trùng trước khi chia; chia theo phường và theo thời gian.
+\end{itemize}
+\end{document}

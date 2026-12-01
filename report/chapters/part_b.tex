@@ -246,7 +246,9 @@ và mỗi mẫu nằm ngoài túi của khoảng $Be^{-1}$ trong $B$ cây.
 
 \begin{proof}
 Mỗi lần rút, mẫu $i$ \emph{không} được chọn với xác suất $1-\frac1n$; $n$ lần rút độc lập nên xác
-suất không bao giờ được chọn là $(1-\frac1n)^n$.
+suất không bao giờ được chọn là
+$\Pr(i\notin S_b)=\prod_{k=1}^n\Pr(\text{lần rút thứ }k\ne i)=(1-\frac1n)^n$, với $S_b$ là tập chỉ số
+của mẫu bootstrap.
 
 Giới hạn: với $x\in[0,1)$ ta có $-\frac{x}{1-x}\le\ln(1-x)\le-x$ (vế phải từ $1-x\le e^{-x}$; vế
 trái từ $1+\frac{x}{1-x}=\frac1{1-x}\le e^{x/(1-x)}$). Với $x=\frac1n$ ($n\ge2$):

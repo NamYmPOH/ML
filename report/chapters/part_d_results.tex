@@ -1,0 +1,163 @@
+\paragraph{Giao thức đánh giá.} Mô hình được đánh giá trên \nD{} tin sau lọc và bỏ trùng (28 đặc trưng) theo hai
+giao thức độc lập nhằm phản ánh hai bài toán thực tế khác nhau:
+\begin{enumerate}
+\item \emph{Kiểm định chéo theo khối không gian}~\cite{roberts17}: 5 phần gập chia theo \nGroupsD{} đơn vị nhóm
+(57 Phường/Xã 2025 và 2 nhóm khuyết tên phường gắn theo quận), dùng hàm \texttt{group\_kfold} cân bằng gần
+đúng số mẫu giữa các phần gập; mọi tin trong cùng một phường/xã luôn nằm chung ở tập huấn luyện hoặc tập
+kiểm tra.
+\item \emph{Đánh giá theo thời gian}: huấn luyện cố định trên 8\,209 tin đăng trước 04/03/2024 và kiểm tra
+trên \nTestD{} tin đăng ở tuần cuối (từ 04/03/2024 trở đi), lặp qua 5 hạt giống ngẫu nhiên ($0,\dots,4$) đối
+với các mô hình ngẫu nhiên.
+\end{enumerate}
+Hai thước đo được báo cáo là RMSE trên thang $\log(\text{giá}/\text{m}^2)$ và
+$\mathrm{MAPE}=\frac{1}{n}\sum_{i=1}^n |e^{\hat y_i}-e^{y_i}|/e^{y_i}$ (sai số phần trăm tuyệt đối trung
+bình trên giá/m² thực), dưới dạng trung bình $\pm$ độ lệch chuẩn.
+
+\tabModels
+
+\paragraph{So sánh các mô hình (Bảng~\ref{tab:models}).}
+\begin{itemize}
+\item \emph{Khoảng cách lớn giữa hai giao thức.} Ở tất cả các mô hình cây, RMSE theo khối không gian nằm
+trong khoảng $0{,}261\text{–}0{,}340$ (MAPE $20{,}0\text{–}27{,}0\%$), cao hơn rõ rệt so với giao thức thời
+gian ($0{,}161\text{–}0{,}207$; MAPE $11{,}2\text{–}14{,}8\%$). Nguyên nhân đến từ cấu trúc dữ liệu thực tế:
+trong \nTestD{} tin thuộc tuần kiểm tra cuối, có tới 1\,395 tin ($97{,}3\%$) thuộc các dự án đã xuất hiện ở
+những tuần trước (và $100\%$ thuộc các phường/xã đã có trong tập huấn luyện). Do đó ở giao thức thời gian,
+mô hình tổ hợp cây định vị được tiểu khu/dự án qua tổ hợp đặc trưng và ``nhớ'' tốt mặt bằng giá của dự án
+đó; ngược lại, kiểm định theo phường đo khả năng khái quát địa lý sang những khu vực hoàn toàn chưa gặp. Hai
+giao thức vì vậy trả lời hai câu hỏi khác nhau: định giá tin rao mới trên thị trường đã biết so với tổng
+quát sang vùng mới.
+
+\item \emph{CART đơn lẻ kém cả mốc trung bình trên không gian.} Trên giao thức không gian,
+\texttt{CART (nhóm)} đạt RMSE $0{,}3396\pm0{,}0254$, cao hơn cả mốc dự đoán trung bình ($0{,}3348\pm0{,}0342$),
+trong khi trên giao thức thời gian CART vẫn cải thiện rõ ($0{,}2068$ so với $0{,}3310$). Nguyên nhân chính là
+phương sai: một cây sâu (\texttt{min\_samples\_leaf}=5, \texttt{ccp\_alpha}=$10^{-4}$) chia nhỏ tới mức từng
+dự án, tức là học thuộc mặt bằng giá của các khu vực huấn luyện; khi cả một phường bị bỏ ra, lá mà tin mới
+rơi vào mang mức giá của một dự án khác, sai số lớn hơn cả dự đoán trung bình. Rừng ngẫu nhiên dùng đúng
+loại cây này nhưng lấy trung bình 100 cây, nên giảm RMSE không gian từ $0{,}340$ xuống $0{,}264$ – minh họa
+trực tiếp cho Mệnh đề B.2. Một yếu tố phụ là mã hóa \texttt{Quận/Huyện} bằng số nguyên theo tần suất: ở 4 trên
+5 phần gập có huyện vắng mặt hoàn toàn trong tập huấn luyện (Chương Mỹ, Thanh Oai, Thạch Thất, Đông Anh, Đan
+Phượng), và phép tách $x_j\le s$ đưa các mã chưa gặp vào một nhánh tùy ý. Tuy nhiên chỉ 78 trên \nD{} tin rơi
+vào trường hợp này (70 tin ở phần gập chứa Đông Anh và Đan Phượng), nên đây không phải nguyên nhân chính. Hồi
+quy hedonic dùng one-hot (mức chưa gặp quy về hệ số chặn tham chiếu) và có độ chệch cao nhưng phương sai
+thấp, đạt $0{,}2836\pm0{,}0200$.
+
+\item \emph{Đối chiếu bản tự cài của nhóm với thư viện chuẩn.} Các cài đặt NumPy của nhóm tái lập sát kết
+quả thư viện trên cả hai giao thức. Ở rừng ngẫu nhiên, bản của nhóm đạt KG $0{,}2644\pm0{,}0248$ / TG
+$0{,}1610\pm0{,}0007$ (MAPE TG $11{,}2\%$), so với scikit-learn KG $0{,}2635\pm0{,}0234$ / TG
+$0{,}1666\pm0{,}0005$ (MAPE TG $11{,}6\%$). Trên không gian hai bản không phân biệt được; trên tập thời gian bản
+của nhóm tốt hơn $0{,}0056$, lớn hơn nhiều độ lệch chuẩn giữa các hạt giống. Nhóm chưa xác định chắc nguyên
+nhân; các khác biệt cài đặt đã biết là cách chọn khi hai đặc trưng hòa nhau và việc sklearn ép $X$ về float32
+(mục~\ref{sec:Averify}), cả hai ảnh hưởng tới các phép tách trên đặc trưng khoảng cách gần như liên tục. Ở tăng cường bậc hai với cùng bộ tham số D.4 (đổi \texttt{gamma}
+chia đôi theo mục~\ref{sec:Averify}), bản của nhóm đạt KG $0{,}2613\pm0{,}0233$ / TG $0{,}1639\pm0{,}0015$
+(MAPE TG $11{,}7\%$), chênh với XGBoost thư viện (KG $0{,}2640\pm0{,}0267$ / TG $0{,}1654\pm0{,}0011$, MAPE TG
+$11{,}9\%$) chỉ ở mức $0{,}0015\text{–}0{,}0027$ — nhỏ hơn khoảng 10 lần so với độ lệch chuẩn giữa các phần gập
+không gian (khác biệt nhỏ do hạt giống và \texttt{tree\_method="hist"} của XGBoost). Bù lại, do chạy thuần
+Python/NumPy một luồng, rừng ngẫu nhiên và boosting bậc hai của nhóm mất $314{,}9\text{ s}$ và $162{,}3\text{ s}$
+cho 10 lần huấn luyện (5 phần gập + 5 hạt giống), so với $1{,}7\text{ s}$ (sklearn) và $2{,}6\text{ s}$
+(XGBoost).
+
+\item \emph{Mô hình tốt nhất theo từng giao thức.} Theo khối không gian, \texttt{Boosting bậc hai (nhóm)} đạt
+RMSE thấp nhất ($0{,}2613\pm0{,}0233$, MAPE $20{,}0\pm1{,}6\%$), nhỉnh hơn nhẹ so với rừng ngẫu nhiên và
+XGBoost (cùng quanh $0{,}2635\text{–}0{,}2644$, MAPE $20{,}1\%$). Theo thời gian, \texttt{Rừng ngẫu nhiên (nhóm)}
+đạt RMSE thấp nhất ($0{,}1610\pm0{,}0007$, MAPE $11{,}2\pm0{,}1\%$), theo sát là \texttt{Boosting bậc hai (nhóm)}
+($0{,}1639\pm0{,}0015$, MAPE $11{,}7\%$) và \texttt{XGBoost} ($0{,}1654\pm0{,}0011$, MAPE $11{,}9\%$). So với
+hồi quy hedonic tuyến tính (MAPE TG $20{,}9\%$), các mô hình tổ hợp cây giảm gần một nửa sai số tương đối
+trên tập kiểm tra tuần cuối.
+\end{itemize}
+
+\tabGeo
+
+\paragraph{Đóng góp của các đặc trưng không gian OSM (Bảng~\ref{tab:geo}).} Bốn đặc trưng D.2 tạo ra tác động
+trái chiều rất đáng chú ý giữa hai giao thức:
+\begin{itemize}
+\item \emph{Trên tập kiểm tra theo thời gian}, 4 đặc trưng OSM giúp mô hình cây giảm mạnh sai số: RMSE của
+rừng ngẫu nhiên (nhóm) giảm từ $0{,}2063$ xuống $0{,}1610$ (MAPE giảm từ $15{,}5\%$ xuống $11{,}2\%$); RMSE
+của XGBoost giảm từ $0{,}2040$ xuống $0{,}1654$ (MAPE từ $15{,}5\%$ xuống $11{,}9\%$). Trong khi đó hedonic
+tuyến tính gần như không đổi ($0{,}2645$ ở cả hai cấu hình). Lý do: bộ dữ liệu đầu vào không dùng cột tên
+\texttt{Dự án} hay \texttt{Phường/Xã}, nên tổ hợp khoảng cách tới Hồ Gươm, ga metro, công viên và số trường
+trong 1 km đóng vai trò một ``dấu vân tay tọa độ'' liên tục giúp cây phi tuyến nhận diện chính xác từng dự
+án đã gặp trong tuần trước.
+\item \emph{Trên kiểm định theo không gian (phường chưa thấy)}, 4 đặc trưng OSM không giúp cải thiện mà làm
+RMSE tăng nhẹ ở cả ba mô hình ($0{,}2563 \to 0{,}2644$ với rừng ngẫu nhiên; $0{,}2575 \to 0{,}2640$ với
+XGBoost; $0{,}2780 \to 0{,}2836$ với hedonic), dù mức chênh này nhỏ hơn hẳn độ lệch chuẩn giữa các phần gập
+($\approx 0{,}018\text{–}0{,}027$). Nguyên nhân là \texttt{Quận/Huyện} và cờ \texttt{Nội thành} đã mang
+phần lớn thông tin mặt bằng giá vùng; các ngưỡng chia chi tiết theo khoảng cách dễ bám vào cấu hình đặc thù
+của các phường huấn luyện và kém tổng quát sang phường mới (cộng thêm nhiễu tọa độ vì $24{,}6\%$ số tin chỉ
+mã hóa được ở cấp phường hoặc tâm quận).
+\end{itemize}
+
+\tabShap
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{d5_shap.png}
+\caption{Diễn giải XGBoost trên tập kiểm tra theo thời gian (\nTestD{} tin) bằng TreeSHAP chính xác:
+(trái) trung bình $|\phi_j|$; (phải) phân bố giá trị SHAP $\phi_j$ từng tin.}
+\label{fig:shap}
+\end{figure}
+
+\paragraph{Diễn giải bằng SHAP (Bảng~\ref{tab:shap} và Hình~\ref{fig:shap}).} Giá trị Shapley cây chính xác
+(\texttt{pred\_contribs} của XGBoost) phân rã từng dự đoán theo tính chất cộng:
+\[
+\hat y_i = \phi_0 + \sum_{j=1}^{28}\phi_j(x_i),
+\]
+trong đó $\phi_0$ là giá trị nền (kỳ vọng trên tập huấn luyện); kịch bản \texttt{scripts/part\_d.py} đã kiểm
+chứng bằng \texttt{assert} rằng tổng $\phi_0+\sum_j\phi_j(x_i)$ khớp dự đoán của mô hình trên toàn bộ tập
+kiểm tra (sai số $<10^{-3}$). Các đặc trưng đóng góp lớn nhất là \texttt{Quận/Huyện} ($0{,}0758$),
+\texttt{Khoảng cách Hồ Gươm (km)} ($0{,}0494$), \texttt{Diện tích} ($0{,}0364$),
+\texttt{Khoảng cách ga metro (km)} ($0{,}0313$) và \texttt{Khoảng cách công viên (km)} ($0{,}0207$), tiếp theo
+là từ khóa \texttt{Hiện đại} ($0{,}0173$), \texttt{Số trường trong 1 km} ($0{,}0166$) và \texttt{Nội thành}
+($0{,}0159$). Trên biểu đồ phân tán bên phải Hình~\ref{fig:shap}, khoảng cách tới Hồ Gươm, ga metro hay công
+viên càng lớn (màu đỏ) thì $\phi_j$ càng âm (kéo $\log\text{giá}/\text{m}^2$ xuống); ngược lại căn ở nội
+thành hoặc gắn nhãn \texttt{Hiện đại} ($=1$, màu đỏ) đẩy $\phi_j$ dương ổn định; các căn diện tích nhỏ (màu
+xanh) xuất hiện nhiều điểm kéo $\phi$ âm sâu tới khoảng $-0{,}4$, phản ánh phân khúc căn nhỏ ngoại vi hoặc
+tập thể cũ giá/m² thấp.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{d5_pdp.png}
+\caption{Đồ thị phụ thuộc riêng phần (PDP) của rừng ngẫu nhiên nhóm cho bốn biến liên tục hàng đầu; trục
+tung đã đổi về giá/m² dự đoán trung bình bằng $e^{\hat y}$ (triệu đồng/m²).}
+\label{fig:pdp}
+\end{figure}
+
+\paragraph{Đồ thị phụ thuộc riêng phần (Hình~\ref{fig:pdp}).} Giữ nguyên các đặc trưng khác của từng tin trong
+tập kiểm tra, PDP quét giá trị biến $j$ theo lưới phân vị $5\%\text{–}95\%$ và lấy trung bình dự đoán của
+\texttt{Rừng ngẫu nhiên (nhóm)} rồi biến đổi $e^{\hat y}$ sang triệu đồng/m²:
+\begin{itemize}
+\item \emph{Khoảng cách Hồ Gươm}: giá/m² dự đoán giữ quanh $46{,}8\text{–}47{,}5$ triệu/m² trong phạm vi
+$3{,}4\text{–}7\text{ km}$, rồi giảm nhanh qua ngưỡng $7\text{–}8\text{ km}$ xuống khoảng $41\text{–}43$
+triệu/m² ở vành đai ngoài ($8\text{–}12\text{ km}$).
+\item \emph{Diện tích}: tăng dốc từ $40{,}8$ triệu/m² ở $45\text{ m}^2$ lên $46{,}2$ triệu/m² ở $62\text{ m}^2$
+và đạt đỉnh quanh $47{,}8$ triệu/m² ở phân khúc $85\text{–}100\text{ m}^2$, sau đó chững và hạ nhẹ quanh
+$46{,}7\text{–}47{,}4$ triệu/m² cho căn rất lớn ($110\text{–}160\text{ m}^2$).
+\item \emph{Khoảng cách ga metro và công viên}: gần ga metro ($<1\text{ km}$) đạt mức $46{,}7\text{–}47{,}1$
+triệu/m² và giảm xuống khoảng $42{,}4\text{–}42{,}8$ triệu/m² khi cách ga trên $6\text{ km}$ (gợn tăng nhẹ
+quanh $4\text{–}5\text{ km}$ có thể do một số khu giá cao như Tây Hồ nằm xa hai tuyến metro đầu tiên; nhóm chưa kiểm chứng). Khoảng cách
+công viên gần như đi ngang quanh $46{,}3\text{–}46{,}7$ triệu/m² trong vòng $0{,}5\text{ km}$ và giảm xuống
+$\approx 43{,}0$ triệu/m² ở khoảng cách trên $1\text{ km}$.
+\end{itemize}
+\emph{Lưu ý về giả thiết độc lập:} PDP tính trung bình biên trên toàn tập kiểm tra nên ngầm giả định đặc
+trưng đang xét độc lập với các đặc trưng còn lại. Thực tế \texttt{Khoảng cách Hồ Gươm} tương quan chặt với
+\texttt{Quận/Huyện} và \texttt{Nội thành}, vì vậy một phần độ dốc của đường PDP chịu ảnh hưởng từ các tổ hợp
+giả định không có thật (ví dụ gán khoảng cách $12\text{ km}$ cho căn hộ vẫn mang nhãn quận nội thành).
+
+\paragraph{Thảo luận và giới hạn.}
+\begin{enumerate}
+\item \emph{Giá rao bán khác giá giao dịch:} mức giá trên tin rao thường mang thiên lệch hướng lên do người
+bán chừa biên độ thương lượng và chưa phản ánh chiết khấu thanh toán hoặc giao dịch thực tế.
+\item \emph{Tin đăng lại và văn bản tự khai:} bước lọc trùng gần đúng đã loại $2\,499$ tin ($20{,}6\%$),
+nhưng vẫn có thể sót tin cùng căn sửa giá lệch trên $1\%$ hoặc nhập diện tích sai lệch vài $\text{m}^2$; 12
+cờ tiện ích trích từ lời rao của môi giới nên thiếu chuẩn hóa khách quan.
+\item \emph{Một nguồn duy nhất và cửa sổ 6 tuần đầu năm 2024:} dữ liệu chỉ lấy từ batdongsan.com.vn từ cuối
+tháng 1 đến đầu tháng 3/2024 (tập trung chủ yếu ở 3 tuần cuối sau Tết Nguyên đán), chưa phản ánh biến động
+giá dài hạn và có thể thiên lệch về phân khúc dự án thương mại được đăng nhiều trên sàn.
+\item \emph{Mốc thời gian hạ tầng và địa giới:} tám ga trên cao tuyến metro số 3 chính thức vận hành từ
+08/2024 (sau thời điểm đăng tin dù nhà ga đã hiện hữu); toàn bộ tin rao xuất hiện trước đợt sắp xếp đơn vị
+hành chính cấp xã 07/2025.
+\item \emph{Sai số mã hóa địa lý và ánh xạ phường 2025:} chỉ $75{,}4\%$ số tin lấy được tọa độ ở mức dự án;
+$23{,}7\%$ rơi về tâm phường và $0{,}9\%$ về tâm quận, làm mờ độ chính xác của 4 đặc trưng OSM. Với các
+phường cũ bị chia cho nhiều phường mới, phép gán dựa trên địa chỉ OSM ($9\,626$ tin) hoặc lấy phường mới đầu
+tiên trong nghị quyết ($810$ tin) có thể sai lệch ở khu vực giáp ranh do chưa dùng ranh giới đa giác chính
+thức.
+\end{enumerate}

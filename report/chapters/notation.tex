@@ -1,0 +1,16 @@
+\chapter*{Quy ước ký hiệu}
+\addcontentsline{toc}{chapter}{Quy ước ký hiệu}
+
+Báo cáo dùng thống nhất quy ước của đề bài:
+\begin{itemize}
+\item $\|\cdot\|$ là chuẩn Euclid nếu không nói khác; $\E$ và $\Pr$ là kỳ vọng và xác suất;
+$\Var$, $\Cov$ là phương sai và hiệp phương sai; $\1\{\cdot\}$ là hàm chỉ thị.
+\item $\sigma(z)=1/(1+e^{-z})$ là hàm sigmoid; $\log$ và $\ln$ đều chỉ logarit tự nhiên (entropy và độ lợi
+thông tin vì vậy tính bằng nat, kể cả ở bài C.1).
+\item $x^\star$ là nghiệm tối ưu (ví dụ $w_j^\star$ là trọng số lá tối ưu ở B.4);
+$(t)_+=\max\{t,0\}$.
+\item Dữ liệu huấn luyện $\{(x_i,y_i)\}_{i=1}^n$, $x_i\in\mathbb{R}^d$; $w_i$ là trọng số mẫu; $B$ là số
+cây của tổ hợp; $\tilde T$ là tập lá của cây $T$ và $|\tilde T|$ là số lá.
+\item Ở Phần D, mục tiêu là $y=\log(\text{giá}/\text{m}^2)$ với giá tính bằng triệu đồng; RMSE tính trên
+thang $\log$, còn $\mathrm{MAPE}=\frac1n\sum_i|e^{\hat y_i}-e^{y_i}|/e^{y_i}$ tính trên giá/m².
+\end{itemize}

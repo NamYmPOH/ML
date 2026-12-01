@@ -11,6 +11,25 @@ python -m venv .venv
 python -m pytest                                          # chạy toàn bộ kiểm thử
 ```
 
+## Tái lập toàn bộ kết quả
+
+```bash
+python scripts/run_all.py      # ~2 giờ lần đầu (geocode có cache, chạy lại nhanh hơn nhiều)
+```
+
+| Bước | Script | Đầu ra |
+|---|---|---|
+| D.1 tải dữ liệu công bố 2024 (TN8203, cố định commit) | `scripts/fetch_tn8203.py` | `data/external/tn8203/` |
+| D.2 phường/xã 2025, geocode Nominatim (≤ 1 req/s, cache), OSM | `scripts/d2_enrich.py` | `data/processed/enriched.csv`, `results/d2_enrich.json` |
+| Phần C | `scripts/part_c.py` | `results/part_c.json`, `report/figures/c3_*, c4_*` |
+| D.4 lưới / ngẫu nhiên / Optuna TPE, cùng ngân sách 30, 5 seed | `scripts/d4_hpo.py` | `results/d4_hpo.json`, `d4_best_params.json`, `report/figures/d4_hpo.png` |
+| D.3 + D.5 so sánh mô hình, CV theo phường 2025, kiểm tra tuần cuối, SHAP, PDP | `scripts/part_d.py` | `results/part_d.json`, `report/figures/d5_*.png` |
+| Bảng LaTeX từ kết quả | `scripts/make_tables.py` | `report/chapters/part_d_tables.tex`, `report/tuan2_data.tex` |
+
+Báo cáo: `report/main.tex` (cuối kỳ), `report/tuan1.tex` (đề cương + kế hoạch dữ liệu), `report/tuan2.tex`
+(tiến độ). Biên dịch bằng pdfLaTeX (Overleaf). Thẻ dữ liệu: `data/datasheet.md`; thẻ mô hình: `models/model_card.md`.
+Quy ước ký hiệu theo đề: `log` = logarit tự nhiên, `\E`, `\Pr`, `x^\star`, `(t)_+`.
+
 Các test đối chiếu với scikit-learn tự bỏ qua (`skipped`) nếu không import được sklearn.
 
 ## Tiến độ Phần A (cài đặt bằng NumPy)

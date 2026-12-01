@@ -1,0 +1,25 @@
+\paragraph{So sánh trên bộ dữ liệu chuẩn.} Bảng~\ref{tab:demo} chạy từng mô hình của nhóm cạnh bản thư viện
+có cùng siêu tham số trên bộ \emph{diabetes} (442 mẫu, 10 đặc trưng, độ lệch chuẩn của $y$ là 77,0), kiểm
+định chéo 5 phần gập với cùng cách chia (\texttt{python scripts/demo.py}, kết quả ở
+\texttt{results/demo\_output.txt}). Mọi chênh lệch đều nhỏ hơn nhiều so với độ lệch chuẩn giữa các phần gập.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Mô hình & Nhóm (RMSE) & Thư viện (RMSE) \\
+\midrule
+A.1 CART (\texttt{max\_depth}=4)                 & $61{,}93\pm3{,}42$ & $61{,}60\pm3{,}24$ \\
+A.1 CART cắt tỉa (\texttt{ccp\_alpha}=30)         & $63{,}57\pm3{,}95$ & $63{,}57\pm3{,}95$ \\
+A.2 Bagging (100 cây)                            & $56{,}60\pm1{,}98$ & $56{,}41\pm2{,}27$ \\
+A.2 Rừng ngẫu nhiên (\texttt{max\_features}=1/3)  & $55{,}77\pm2{,}15$ & $55{,}89\pm1{,}87$ \\
+A.3 Tăng cường gradient (bình phương)            & $55{,}48\pm1{,}45$ & $55{,}51\pm1{,}49$ \\
+A.3 Tăng cường gradient (Huber)                  & $55{,}52\pm1{,}53$ & $55{,}39\pm1{,}27$ \\
+A.4 Tăng cường bậc hai                           & $55{,}53\pm1{,}49$ & $55{,}54\pm1{,}49$ \\
+\bottomrule
+\end{tabular}
+\caption{RMSE (trung bình $\pm$ độ lệch chuẩn qua 5 phần gập) trên bộ diabetes. Thư viện: sklearn cho
+A.1–A.3, XGBoost cho A.4. Rừng 200 cây: tỷ lệ mẫu ngoài túi đo được 0,3674 so với
+$(1-\frac1n)^n=0{,}3675$ và $e^{-1}=0{,}3679$ (B.5); RMSE OOB 56,70 gần RMSE CV 55,74.}
+\label{tab:demo}
+\end{table}

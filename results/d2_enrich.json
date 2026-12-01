@@ -1,0 +1,27 @@
+{
+ "n_listings": 12141,
+ "n_locations": 1184,
+ "geocode_level": {
+  "dự án": 9157,
+  "phường": 2876,
+  "quận": 108
+ },
+ "ward2025_source": {
+  "OSM": 9626,
+  "bảng ánh xạ": 1685,
+  "bảng ánh xạ (phần đầu, tách nhiều xã)": 810,
+  "NaN": 20
+ },
+ "n_ward2025": 57,
+ "osm_points": {
+  "metro": 20,
+  "school": 1972,
+  "park": 828
+ },
+ "geo_feature_median": {
+  "Khoảng cách Hồ Gươm (km)": 7.213660929265622,
+  "Khoảng cách ga metro (km)": 1.758452987778648,
+  "Khoảng cách công viên (km)": 0.3746999215493797,
+  "Số trường trong 1 km": 10.0
+ }
+}

@@ -1,0 +1,53 @@
+% Tự sinh bởi scripts/make_tables.py – không sửa tay.
+\newcommand{\dTwoText}{Sau lọc có 12.141 tin (1.184 bộ dự án–phường–quận). Tọa độ lấy theo dự án cho 75{,}4\% số tin, theo phường cho 23{,}7\% và theo tâm quận cho 0{,}9\%. Phường/Xã 2025: 1.685 tin ánh xạ duy nhất theo nghị quyết, 9.626 tin xác định qua địa chỉ OSM (phường cũ bị chia), 810 tin lấy phường mới đầu tiên; tổng 57 phường/xã 2025. Điểm OSM: 20 ga đường sắt đô thị, 1.972 trường học, 828 công viên.}
+\newcommand{\nD}{9.642}
+\newcommand{\nTestD}{1.433}
+\newcommand{\nGroupsD}{59}
+\newcommand{\tabWeeks}{\begin{table}[H]\centering\small\begin{tabular}{lr}\toprule Tuần đăng & Số tin \\\midrule
+29/01 – 04/02/2024 & 15 \\
+05/02 – 11/02/2024 & 38 \\
+12/02 – 18/02/2024 & 179 \\
+19/02 – 25/02/2024 & 2.538 \\
+26/02 – 03/03/2024 & 5.439 \\
+04/03 – 10/03/2024 & 1.432 \\
+11/03 – 17/03/2024 & 1 \\
+\bottomrule\end{tabular}\caption{Số tin theo tuần đăng (sau bỏ trùng). Tập kiểm tra theo thời gian là các tin đăng từ 04/03/2024.}\label{tab:weeks}\end{table}}
+
+\newcommand{\tabHPO}{\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{lccc}\toprule
+Phương pháp & RMSE kiểm định tốt nhất & RMSE kiểm tra (tuần cuối) & Thời gian/lần chạy (s) \\\midrule
+Tìm kiếm lưới & $0{,}2698\pm0{,}0007$ & $0{,}1795\pm0{,}0120$ & 20 \\
+Tìm kiếm ngẫu nhiên & $0{,}2714\pm0{,}0004$ & $0{,}1785\pm0{,}0094$ & 17 \\
+Optuna TPE & $0{,}2707\pm0{,}0019$ & $0{,}1712\pm0{,}0048$ & 26 \\
+\bottomrule\end{tabular}\caption{Cùng ngân sách 30 lần thử, trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống. Điểm kiểm định là RMSE của kiểm định chéo 3 phần gập theo phường trên các tuần huấn luyện; tập kiểm tra chỉ được đánh giá một lần sau khi chọn.}\label{tab:hpo}\end{table}}
+\newcommand{\bestHP}{\texttt{max\_depth}$=9$, $\eta=0{,}029$, \texttt{min\_child\_weight}$=3{,}27$, \texttt{subsample}$=0{,}57$, \texttt{colsample\_bytree}$=0{,}65$, $\lambda=1{,}01$, \texttt{gamma}$=0{,}062$, 208 cây}
+
+\newcommand{\tabModels}{\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{lcccc}\toprule
+& \multicolumn{2}{c}{Không gian (5 phần gập theo phường)} & \multicolumn{2}{c}{Thời gian (tuần cuối, 5 seed)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5} Mô hình & RMSE $\log$ & MAPE (\%) & RMSE $\log$ & MAPE (\%) \\\midrule
+Trung bình (mốc) & $0{,}3348\pm0{,}0342$ & $27{,}5\pm5{,}1$ & $0{,}3310\pm0{,}0000$ & $25{,}8\pm0{,}0$ \\
+Hedonic tuyến tính & $0{,}2836\pm0{,}0200$ & $23{,}0\pm2{,}2$ & $0{,}2645\pm0{,}0000$ & $20{,}9\pm0{,}0$ \\
+CART (nhóm) & $0{,}3396\pm0{,}0254$ & $27{,}0\pm2{,}2$ & $0{,}2068\pm0{,}0000$ & $14{,}8\pm0{,}0$ \\
+Rừng ngẫu nhiên (nhóm) & $0{,}2644\pm0{,}0248$ & $20{,}1\pm1{,}4$ & $0{,}1610\pm0{,}0007$ & $11{,}2\pm0{,}1$ \\
+Boosting bậc hai (nhóm, tham số D.4) & $0{,}2613\pm0{,}0233$ & $20{,}0\pm1{,}6$ & $0{,}1639\pm0{,}0015$ & $11{,}7\pm0{,}1$ \\
+Rừng ngẫu nhiên (sklearn) & $0{,}2635\pm0{,}0234$ & $20{,}1\pm1{,}4$ & $0{,}1666\pm0{,}0005$ & $11{,}6\pm0{,}0$ \\
+XGBoost (thư viện, tham số D.4) & $0{,}2640\pm0{,}0267$ & $20{,}1\pm1{,}6$ & $0{,}1654\pm0{,}0011$ & $11{,}9\pm0{,}1$ \\
+\bottomrule\end{tabular}\caption{So sánh mô hình (đủ 28 đặc trưng). Mô hình tất định (mốc, hedonic, CART) có độ lệch chuẩn 0 ở giao thức thời gian vì tập huấn luyện cố định.}\label{tab:models}\end{table}}
+
+\newcommand{\tabGeo}{\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{lcccc}\toprule
+& \multicolumn{2}{c}{RMSE không gian} & \multicolumn{2}{c}{RMSE thời gian} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5} Mô hình & Không OSM & Có OSM & Không OSM & Có OSM \\\midrule
+Hedonic tuyến tính & $0{,}2780\pm0{,}0183$ & $0{,}2836\pm0{,}0200$ & $0{,}2645\pm0{,}0000$ & $0{,}2645\pm0{,}0000$ \\
+Rừng ngẫu nhiên (nhóm) & $0{,}2563\pm0{,}0190$ & $0{,}2644\pm0{,}0248$ & $0{,}2063\pm0{,}0006$ & $0{,}1610\pm0{,}0007$ \\
+XGBoost (thư viện, tham số D.4) & $0{,}2575\pm0{,}0185$ & $0{,}2640\pm0{,}0267$ & $0{,}2040\pm0{,}0006$ & $0{,}1654\pm0{,}0011$ \\
+\bottomrule\end{tabular}\caption{Đóng góp của 4 đặc trưng không gian từ OpenStreetMap (D.2).}\label{tab:geo}\end{table}}
+
+\newcommand{\tabShap}{\begin{table}[H]\centering\small\begin{tabular}{lc}\toprule Đặc trưng & Trung bình $|\phi_j|$ \\\midrule
+Quận/Huyện & 0{,}0758 \\
+Khoảng cách Hồ Gươm (km) & 0{,}0494 \\
+Diện tích & 0{,}0364 \\
+Khoảng cách ga metro (km) & 0{,}0313 \\
+Khoảng cách công viên (km) & 0{,}0207 \\
+Hiện đại & 0{,}0173 \\
+Số trường trong 1 km & 0{,}0166 \\
+Nội thành & 0{,}0159 \\
+\bottomrule\end{tabular}\caption{8 đặc trưng có trung bình giá trị SHAP tuyệt đối lớn nhất (XGBoost, tập kiểm tra theo thời gian, thang $\log$).}\label{tab:shap}\end{table}}

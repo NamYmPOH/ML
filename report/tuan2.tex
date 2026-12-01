@@ -1,0 +1,71 @@
+% Mốc tuần 2 – Báo cáo tiến độ: hoàn thành Phần A, B và bộ dữ liệu Phần D. Biên dịch bằng pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+
+\title{Đề tài 5: Cây quyết định, bagging, boosting – định giá căn hộ chung cư Hà Nội\\[4pt]
+\large Báo cáo mốc tuần 2: Tiến độ (Phần A, B và bộ dữ liệu Phần D)}
+\author{\nhom}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Tổng quan tiến độ}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llp{9.2cm}}
+\toprule
+Phần & Trạng thái & Sản phẩm \\
+\midrule
+A – Cài đặt (20) & Xong & \texttt{src/trees/}: CART, bagging/rừng ngẫu nhiên/OOB, AdaBoost, tăng cường gradient
+(bình phương, Huber), tăng cường bậc hai; 59 kiểm thử đối chiếu thư viện đều qua. \\
+B – Chứng minh (25) & Xong & 5 chứng minh B.1–B.5 (\texttt{report/chapters/part\_b.tex}), mỗi mệnh đề có kiểm
+chứng số. \\
+C – Bài tập (15) & Xong & C.1–C.4, số liệu tái lập bằng \texttt{scripts/part\_c.py}. \\
+D – Bộ dữ liệu & Xong & 9.642 tin chung cư (6 tuần, sau lọc và bỏ trùng) với Phường/Xã 2025 và 4 đặc
+trưng không gian từ OpenStreetMap (\texttt{scripts/d2\_enrich.py}). \\
+D – Mô hình, đánh giá & Đang làm & Tối ưu siêu tham số, đánh giá theo không gian và thời gian, SHAP/PDP (tuần 3). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phần A – Cài đặt và đối chiếu}
+Mọi thuật toán viết bằng NumPy, không gọi hàm huấn luyện của thư viện. Điểm chính:
+\begin{itemize}
+\item CART tìm ngưỡng bằng sắp xếp một lần và tổng tích lũy, $O(d\,n\log n)$ mỗi nút; cắt tỉa weakest-link cho
+dãy $\alpha$ trùng \texttt{cost\_complexity\_pruning\_path} của sklearn.
+\item Rừng ngẫu nhiên truyền mẫu bootstrap dưới dạng trọng số; lưu sai số ngoài túi theo số cây.
+\item AdaBoost lưu $\varepsilon_t,\alpha_t,D_t$ và cận $\prod_t2\sqrt{\varepsilon_t(1-\varepsilon_t)}$; tăng cường
+gradient khớp \texttt{train\_score\_} của sklearn đến $10^{-8}$.
+\item Tăng cường bậc hai khớp XGBoost (\texttt{exact}) đến $10^{-4}$; quy ước \texttt{gamma} của XGBoost
+$=2\gamma$ trong công thức B.4.
+\end{itemize}
+\input{chapters/part_a_demo}
+
+\section{Phần B – Chứng minh}
+\begin{enumerate}[label=B.\arabic*]
+\item Gini và entropy lõm trên đơn hình (Hessian âm bán xác định; tổng các hàm lõm một biến), nên theo bất
+đẳng thức Jensen độ giảm tạp chất của mọi phép tách $\ge0$.
+\item $\Var(\frac1B\sum_bT_b)=\rho\sigma^2+\frac{1-\rho}B\sigma^2$: thêm cây chỉ triệt tiêu số hạng thứ hai;
+lấy mẫu đặc trưng giảm $\rho$.
+\item AdaBoost cực tiểu từng bước mất mát mũ, cho $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$;
+sai số huấn luyện $\le\prod_t2\sqrt{\varepsilon_t(1-\varepsilon_t)}\le\exp(-2\sum_t\gamma_t^2)$ với
+$\gamma_t=\frac12-\varepsilon_t$.
+\item Khai triển Taylor bậc hai tách mục tiêu thành tổng các hàm bậc hai độc lập theo $w_j$, cho
+$w_j^\star=-G_j/(H_j+\lambda)$ và công thức Gain.
+\item $\Pr(i\notin S_b)=(1-\frac1n)^n\to e^{-1}\approx0{,}368$ (định lý kẹp với
+$-\frac{x}{1-x}\le\log(1-x)\le-x$).
+\end{enumerate}
+
+\section{Phần D – Bộ dữ liệu}
+\input{tuan2_data}
+
+\section{Kế hoạch tuần 3}
+\begin{itemize}
+\item D.4: so sánh tìm kiếm lưới, ngẫu nhiên, Optuna TPE cùng ngân sách 30 lần thử, 5 hạt giống, dừng sớm.
+\item D.3, D.5: so sánh hedonic, CART, rừng ngẫu nhiên, tăng cường bậc hai (bản của nhóm và thư viện) theo
+kiểm định chéo 5 phần gập theo Phường/Xã 2025 và tập kiểm tra tuần cuối; đóng góp của đặc trưng OSM;
+SHAP và đồ thị phụ thuộc riêng phần.
+\item Hoàn thiện báo cáo 25–40 trang, datasheet, model card, phụ lục khai báo AI; tập vấn đáp.
+\end{itemize}
+\end{document}

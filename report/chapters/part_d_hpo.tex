@@ -1,0 +1,45 @@
+\paragraph{Thiết kế.} Ba phương pháp tìm kiếm được so trên cùng mô hình (XGBoost thư viện, nhanh hơn bản của
+nhóm khoảng 40 lần, nên đủ ngân sách để lặp 5 hạt giống) và cùng \textbf{ngân sách 30 lần thử}:
+\begin{itemize}
+\item \emph{Tìm kiếm lưới}: lưới $3\times2\times5=30$ điểm trên \texttt{max\_depth}$\in\{4,6,8\}$,
+$\eta\in\{0{,}03;0{,}1\}$, $\lambda\in\{0{,}3;1;3;10;30\}$; các tham số khác cố định ở giá trị thường dùng
+(\texttt{subsample}=\texttt{colsample\_bytree}=0,8). Hạt giống chỉ đổi thứ tự duyệt và hạt giống của XGBoost.
+\item \emph{Tìm kiếm ngẫu nhiên}~\cite{bergstra12} trên không gian 7 chiều: \texttt{max\_depth}$\in[3,10]$,
+$\eta\in[0{,}01;0{,}3]$, \texttt{min\_child\_weight}$\in[1;50]$, $\lambda\in[0{,}1;30]$ (ba tham số này lấy
+theo thang $\log$), \texttt{subsample}$\in[0{,}5;1]$, \texttt{colsample\_bytree}$\in[0{,}4;1]$,
+\texttt{gamma}$\in[0;0{,}2]$.
+\item \emph{Optuna TPE}~\cite{bergstra11,akiba19} trên cùng không gian (10 lần đầu là ngẫu nhiên, mặc định của
+Optuna).
+\end{itemize}
+Điểm của mỗi lần thử là RMSE trung bình của kiểm định chéo 3 phần gập theo Phường/Xã 2025 \emph{chỉ trên các
+tuần huấn luyện}; số cây chọn bằng dừng sớm (tối đa 2000 vòng, dừng khi 50 vòng không cải thiện trên phần
+gập kiểm định). Tập kiểm tra tuần cuối không tham gia vào việc chọn; nó chỉ được đánh giá một lần cho mỗi
+lần chạy, sau khi đã chọn xong.
+
+\tabHPO
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{d4_hpo.png}
+\caption{RMSE kiểm định tốt nhất tới lần thử thứ $k$ (trung bình $\pm$ độ lệch chuẩn qua 5 hạt giống).}
+\label{fig:hpo}
+\end{figure}
+
+\paragraph{Nhận xét.}
+\begin{itemize}
+\item Ba phương pháp khác nhau rất ít: chênh lệch điểm kiểm định tốt nhất cỡ $10^{-3}$, nhỏ hơn khoảng 10 lần
+so với độ lệch chuẩn giữa các phần gập không gian (Bảng~\ref{tab:models}). Mặt sai số của tăng cường cây
+quanh vùng tốt khá phẳng, nên với dữ liệu cỡ chục nghìn dòng, chọn siêu tham số hợp lý quan trọng hơn chọn
+thuật toán tìm kiếm.
+\item Lưới đạt điểm tốt nhất và ổn định nhất vì nhóm đặt lưới quanh các giá trị mặc định đã biết là tốt; đây
+là lợi thế của tri thức có trước chứ không phải của phương pháp lưới. Tìm kiếm ngẫu nhiên và TPE phải khám
+phá không gian 7 chiều với chỉ 30 lần thử.
+\item Trong khoảng 10 lần đầu, đường của TPE và tìm kiếm ngẫu nhiên gần như trùng nhau (TPE cũng đang lấy mẫu
+ngẫu nhiên); sau đó TPE cải thiện đều và vượt tìm kiếm ngẫu nhiên từ khoảng lần thử thứ 18; đường của TPE vẫn còn giảm ở lần thử 30, gợi ý ngân sách lớn hơn
+sẽ có lợi. Độ lệch chuẩn giữa các hạt giống của TPE lớn nhất vì quỹ đạo tìm kiếm phụ thuộc các mẫu đầu.
+\item Trên tập kiểm tra theo thời gian, TPE cho RMSE thấp và ổn định nhất, nhưng nhóm \emph{không} dùng con
+số này để chọn phương pháp, vì như vậy là chọn trên tập kiểm tra.
+\end{itemize}
+Bộ tham số dùng cho các mô hình tăng cường ở D.3–D.5 là lần chạy có điểm \emph{kiểm định} tốt nhất trong cả
+15 lần chạy: \bestHP. Bản tự cài A.4 dùng cùng bộ tham số, với \texttt{gamma} chia đôi theo quy ước ở
+mục~\ref{sec:Averify}.

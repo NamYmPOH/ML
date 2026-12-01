@@ -1,0 +1,35 @@
+\chapter{Giới thiệu}
+\label{chap:intro}
+
+Cây quyết định là mô hình dễ hiểu nhưng có phương sai cao: một thay đổi nhỏ của dữ liệu có thể đổi hẳn
+cấu trúc cây. Hai hướng tổ hợp khắc phục điều này theo hai cách khác nhau. \emph{Bagging} và rừng ngẫu
+nhiên lấy trung bình nhiều cây sâu, gần như không chệch, để giảm phương sai. \emph{Boosting} cộng dồn
+từng bước các cây nông, có độ chệch cao, để giảm độ chệch. Đề tài này nghiên cứu cả hai hướng ở ba mức:
+dẫn xuất và cài đặt từ đầu (Phần A), chứng minh các tính chất nền tảng (Phần B), kiểm chứng bằng bài tập
+có kiểm soát (Phần C), rồi áp dụng vào bài toán định giá căn hộ chung cư tại Hà Nội (Phần D).
+
+\paragraph{Bài toán ứng dụng.} Giá căn hộ rao bán phụ thuộc vào vị trí, diện tích, pháp lý, nội thất và
+tiện ích xung quanh theo cách phi tuyến và có tương tác (ví dụ: cùng diện tích nhưng khác quận thì giá/m²
+khác hẳn). Mô hình giá hưởng thụ (\emph{hedonic}, Rosen 1974) tuyến tính là mốc kinh điển; mô hình cây
+học được phi tuyến và tương tác mà không cần đặc tả trước. Chúng tôi dự đoán $\log(\text{giá}/\text{m}^2)$
+từ đặc điểm tin rao, và đánh giá theo hai kịch bản khó hơn chia ngẫu nhiên: dự đoán ở phường chưa từng
+thấy (kiểm định chéo theo khối không gian) và dự đoán tin đăng ở tuần sau (tập kiểm tra theo thời gian).
+
+\paragraph{Đóng góp.}
+\begin{itemize}
+\item Cài đặt bằng NumPy CART (Gini, entropy, sai số bình phương, cắt tỉa độ phức tạp chi phí), bagging,
+rừng ngẫu nhiên với sai số ngoài túi, AdaBoost, tăng cường gradient (bình phương, Huber) và tăng cường bậc
+hai kiểu XGBoost; khớp thư viện chuẩn trong 59 kiểm thử (Chương~\ref{chap:A}).
+\item Chứng minh đầy đủ năm mệnh đề B.1–B.5, mỗi mệnh đề có kiểm chứng số (Chương~\ref{chap:B}).
+\item Bốn bài tập C.1–C.4, trong đó C.3 cho thấy độ quan trọng theo tạp chất bị đánh lừa bởi một cột mã
+định danh ngẫu nhiên còn độ quan trọng hoán vị và SHAP thì không (Chương~\ref{chap:C}).
+\item Một quy trình định giá tái lập được: làm sạch, bỏ trùng gần đúng, chuẩn hóa địa chỉ theo đơn vị
+hành chính cấp xã sau sắp xếp 2025, mã hóa địa lý và đặc trưng không gian từ OpenStreetMap, so sánh ba
+phương pháp tối ưu siêu tham số, đánh giá theo không gian và thời gian, diễn giải bằng SHAP và đồ thị phụ
+thuộc riêng phần (Chương~\ref{chap:D}).
+\end{itemize}
+
+\paragraph{Tái lập.} Mã nguồn, môi trường (\texttt{requirements.txt}) và kịch bản chạy lại toàn bộ
+(\texttt{python scripts/run\_all.py}) nằm trong kho Git của nhóm. Mọi kết quả cố định hạt giống ngẫu nhiên
+và được báo cáo dạng trung bình $\pm$ độ lệch chuẩn trên 5 phần gập hoặc 5 hạt giống; siêu tham số chỉ
+được chọn trên dữ liệu kiểm định. Dữ liệu gốc không phát hành lại (xem datasheet ở Phụ lục).

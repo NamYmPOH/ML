@@ -31,12 +31,12 @@
  },
  "C1": {
   "entropy": {
-   "impurity_root": 0.9403,
+   "impurity_root": 0.6518,
    "gains_root": {
-    "Outlook": 0.2467,
-    "Temperature": 0.0292,
-    "Humidity": 0.1518,
-    "Wind": 0.0481
+    "Outlook": 0.171,
+    "Temperature": 0.0203,
+    "Humidity": 0.1052,
+    "Wind": 0.0334
    },
    "root": "Outlook",
    "branches": {
@@ -56,11 +56,11 @@
      "n": 5,
      "Yes": 3,
      "No": 2,
-     "impurity": 0.971,
+     "impurity": 0.673,
      "gains": {
-      "Temperature": 0.02,
-      "Humidity": 0.02,
-      "Wind": 0.971
+      "Temperature": 0.0138,
+      "Humidity": 0.0138,
+      "Wind": 0.673
      },
      "best": "Wind"
     },
@@ -68,11 +68,11 @@
      "n": 5,
      "Yes": 2,
      "No": 3,
-     "impurity": 0.971,
+     "impurity": 0.673,
      "gains": {
-      "Temperature": 0.571,
-      "Humidity": 0.971,
-      "Wind": 0.02
+      "Temperature": 0.3958,
+      "Humidity": 0.673,
+      "Wind": 0.0138
      },
      "best": "Humidity"
     }

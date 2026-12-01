@@ -1,0 +1,36 @@
+% Phần mở đầu dùng chung cho main.tex (báo cáo cuối) và tuan1.tex, tuan2.tex (báo cáo theo mốc tuần).
+% Biên dịch bằng pdfLaTeX (Overleaf: Menu → Compiler → pdfLaTeX).
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\theoremstyle{plain}
+\ifdefined\chapter
+  \newtheorem{menhde}{Mệnh đề}[chapter]
+\else
+  \newtheorem{menhde}{Mệnh đề}
+\fi
+\newtheorem{bode}[menhde]{Bổ đề}
+\theoremstyle{remark}
+\newtheorem*{nhanxet}{Nhận xét}
+\renewcommand{\proofname}{Chứng minh}
+
+% Quy ước ký hiệu của đề: \E kỳ vọng, \Pr xác suất (có sẵn), log = ln tự nhiên, x^\star nghiệm tối ưu,
+% (t)_+ = max{t,0}, \sigma(z) = 1/(1+e^{-z}).
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\pos}[1]{\left(#1\right)_+}
+\newcommand{\dTV}{d_{\mathrm{TV}}}
+
+\newcommand{\nhom}{Nhóm 2: Lê Quang Thọ (232631054), Đặng Phương Nam (232631034)}

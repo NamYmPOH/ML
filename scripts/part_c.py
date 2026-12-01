@@ -43,7 +43,7 @@ ATTRS = ["Outlook", "Temperature", "Humidity", "Wind"]
 def _impurity(labels, kind):
     _, c = np.unique(labels, return_counts=True)
     p = c / c.sum()
-    return float(-np.sum(p * np.log2(p))) if kind == "entropy" else float(1 - np.sum(p ** 2))
+    return float(-np.sum(p * np.log(p))) if kind == "entropy" else float(1 - np.sum(p ** 2))
 
 
 def _multiway_gains(rows, kind):

@@ -1,51 +1,47 @@
-% Báo cáo Đề tài 5 – biên dịch bằng pdfLaTeX (Overleaf: Menu → Compiler → pdfLaTeX).
+% Báo cáo cuối (mốc tuần 3) – Đề tài 5. Biên dịch bằng pdfLaTeX (Overleaf: Menu → Compiler → pdfLaTeX).
 \documentclass[12pt,a4paper]{report}
-\usepackage[utf8]{inputenc}
-\usepackage[T5]{fontenc}
-\usepackage[vietnamese]{babel}
-\usepackage[margin=2.5cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,array,multirow}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage[hidelinks]{hyperref}
-
-\graphicspath{{figures/}}
-
-\theoremstyle{plain}
-\newtheorem{menhde}{Mệnh đề}[chapter]
-\newtheorem{bode}[menhde]{Bổ đề}
-\theoremstyle{remark}
-\newtheorem*{nhanxet}{Nhận xét}
-\renewcommand{\proofname}{Chứng minh}
-
-\newcommand{\E}{\mathbb{E}}
-\newcommand{\Var}{\operatorname{Var}}
-\newcommand{\Cov}{\operatorname{Cov}}
-\newcommand{\1}{\mathbf{1}}
+\input{preamble}
 
 \title{Đề tài 5: Cây quyết định, bagging, boosting\\[4pt]
 \large Ứng dụng định giá căn hộ chung cư tại Hà Nội}
-\author{Nhóm 2: Lê Quang Thọ (232631054), Đặng Phương Nam (232631034)}
+\author{\nhom}
 \date{\today}
 
 \begin{document}
 \maketitle
 \tableofcontents
 
-% \input{chapters/part_a}   % Chương Phương pháp và cài đặt – sẽ viết
+\input{chapters/notation}
+\input{chapters/intro}
+\input{chapters/part_a}
 \input{chapters/part_b}
 \input{chapters/part_c}
-% \input{chapters/part_d}   % Chương Ứng dụng – sẽ viết
+\input{chapters/part_d}
+\input{chapters/conclusion}
 
-\begin{thebibliography}{9}
+\appendix
+\input{chapters/appendix}
+
+\begin{thebibliography}{99}
+\bibitem{breiman84} L. Breiman, J. Friedman, R. Olshen, C. Stone (1984). \emph{Classification and Regression Trees}. Wadsworth.
 \bibitem{quinlan86} J. R. Quinlan (1986). Induction of decision trees. \emph{Machine Learning}, 1(1), 81–106.
+\bibitem{breiman96} L. Breiman (1996). Bagging predictors. \emph{Machine Learning}, 24(2), 123–140.
 \bibitem{breiman01} L. Breiman (2001). Random forests. \emph{Machine Learning}, 45(1), 5–32.
 \bibitem{freund97} Y. Freund, R. E. Schapire (1997). A decision-theoretic generalization of on-line learning and an application to boosting. \emph{J. Comput. Syst. Sci.}, 55(1), 119–139.
 \bibitem{friedman01} J. H. Friedman (2001). Greedy function approximation: a gradient boosting machine. \emph{Annals of Statistics}, 29(5), 1189–1232.
+\bibitem{friedman02} J. H. Friedman (2002). Stochastic gradient boosting. \emph{Computational Statistics \& Data Analysis}, 38(4), 367–378.
 \bibitem{chen16} T. Chen, C. Guestrin (2016). XGBoost: a scalable tree boosting system. \emph{KDD}.
+\bibitem{bergstra12} J. Bergstra, Y. Bengio (2012). Random search for hyper-parameter optimization. \emph{JMLR}, 13, 281–305.
+\bibitem{bergstra11} J. Bergstra, R. Bardenet, Y. Bengio, B. Kégl (2011). Algorithms for hyper-parameter optimization. \emph{NeurIPS}.
+\bibitem{akiba19} T. Akiba, S. Sano, T. Yanase, T. Ohta, M. Koyama (2019). Optuna: a next-generation hyperparameter optimization framework. \emph{KDD}.
 \bibitem{lundberg17} S. M. Lundberg, S.-I. Lee (2017). A unified approach to interpreting model predictions. \emph{NeurIPS}.
+\bibitem{lundberg20} S. M. Lundberg và cộng sự (2020). From local explanations to global understanding with explainable AI for trees. \emph{Nature Machine Intelligence}, 2, 56–67.
+\bibitem{roberts17} D. R. Roberts và cộng sự (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. \emph{Ecography}, 40(8), 913–929.
+\bibitem{rosen74} S. Rosen (1974). Hedonic prices and implicit markets. \emph{Journal of Political Economy}, 82(1), 34–55.
 \bibitem{hastie09} T. Hastie, R. Tibshirani, J. Friedman (2009). \emph{The Elements of Statistical Learning}, 2nd ed. Springer.
-\bibitem{tn8203} N. P. Thảo, L. T. Q. Anh, K. T. Tâm (2024). Hanoi Housing Prices Prediction. \url{https://github.com/TN8203/Hanoi-Housing-Prices-Prediction} (dữ liệu dùng cho Phần C.3, C.4).
+\bibitem{tn8203} N. P. Thảo, L. T. Q. Anh, K. T. Tâm (2024). Hanoi Housing Prices Prediction. \url{https://github.com/TN8203/Hanoi-Housing-Prices-Prediction}, commit 5529654 (dữ liệu dùng cho Phần C.3, C.4 và D).
+\bibitem{nq1656} Ủy ban Thường vụ Quốc hội (2025). Nghị quyết 1656/NQ-UBTVQH15 về sắp xếp các đơn vị hành chính cấp xã của thành phố Hà Nội năm 2025.
+\bibitem{dorabot} Dorabot (2025). Xã, phường cũ → mới sau sáp nhập 2025, dữ liệu mở CC BY 4.0. \url{https://github.com/Dorabot-io/sap-nhap-2025}, commit 9a89430.
+\bibitem{osm} OpenStreetMap contributors. Dữ liệu bản đồ theo giấy phép ODbL, truy cập qua Nominatim và Overpass API, \url{https://www.openstreetmap.org}.
 \end{thebibliography}
 \end{document}

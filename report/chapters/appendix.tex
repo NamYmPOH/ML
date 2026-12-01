@@ -1,0 +1,34 @@
+\chapter{Thẻ dữ liệu (datasheet) tóm tắt}
+\label{app:datasheet}
+
+Bản đầy đủ: \texttt{data/datasheet.md}.
+\begin{itemize}
+\item \textbf{Nguồn.} Tin rao bán chung cư Hà Nội trên batdongsan.com.vn do Thảo, Anh, Tâm (2024) thu thập
+và công bố (kho TN8203, commit 5529654); đăng từ 31/01 đến 11/03/2024. Kho gốc không có giấy phép: dùng cho
+học tập, có trích dẫn, không phát hành lại dữ liệu; tải bằng \texttt{scripts/fetch\_tn8203.py}.
+\item \textbf{Vì sao không tự thu thập.} Các nguồn lớn chặn truy cập tự động hoặc điều khoản cấm sao chép
+(Bảng ở báo cáo tuần 1). Theo quy định của đề, nhóm dùng dữ liệu đã công bố; mẫu nhập tay
+\texttt{data/manual/listings.csv} sẵn sàng cho tin bổ sung.
+\item \textbf{Làm giàu.} Bảng ánh xạ phường/xã 2025 của Dorabot (CC BY 4.0, chép từ NQ 1656/NQ-UBTVQH15);
+tọa độ từ Nominatim và điểm quan tâm từ Overpass (© OpenStreetMap contributors, ODbL).
+\item \textbf{Dữ liệu cá nhân.} Không dùng tên, số điện thoại người đăng, không dùng mô tả tự do; mã tin chỉ
+dùng làm khóa nối.
+\item \textbf{Giới hạn.} Giá rao bán, không phải giá giao dịch; chỉ một nguồn; 6 tuần đầu năm 2024 (trước
+sắp xếp hành chính 2025); phân bố theo tuần không đều (phần lớn tin đăng trong 3 tuần cuối).
+\end{itemize}
+
+\chapter{Khai báo sử dụng công cụ AI}
+\label{app:ai}
+
+Theo quy định của đề, nhóm khai báo phạm vi sử dụng công cụ AI tạo sinh. Công cụ: Claude (Anthropic),
+bản trả phí, dùng qua Claude Code. \emph{[Nhóm rà soát và chỉnh lại cho đúng thực tế trước khi nộp.]}
+\begin{itemize}
+\item \textbf{Dùng AI:} gợi ý cấu trúc mã và viết nháp các script Phần D (\texttt{d2\_enrich.py},
+\texttt{d4\_hpo.py}, \texttt{part\_d.py}); viết nháp khung báo cáo LaTeX, chương Phương pháp, chương Ứng
+dụng và các báo cáo tuần từ kết quả chạy thực; rà soát quy ước ký hiệu.
+\item \textbf{Nhóm tự làm và chịu trách nhiệm:} kiểm tra lại từng chứng minh, đọc và chạy lại toàn bộ mã,
+kiểm tra số liệu trong báo cáo khớp với \texttt{results/*.json}, quyết định phương án dữ liệu và đánh giá.
+\item \textbf{Không dùng AI để:} bịa số liệu, kết quả hay trích dẫn. Mọi con số trong báo cáo sinh từ
+\texttt{scripts/run\_all.py}.
+\end{itemize}
+Mỗi thành viên giải thích được mọi chứng minh và đoạn mã khi hội đồng vấn đáp.

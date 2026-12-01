@@ -1,0 +1,61 @@
+\chapter{Kết luận}
+\label{chap:conclusion}
+
+Đề tài đã hoàn thành đầy đủ cả bốn phần theo đúng quy ước ký hiệu và nguyên tắc tái lập: từ cài đặt thuật
+toán bằng NumPy, chứng minh lý thuyết, giải bài tập kiểm chứng cho tới ứng dụng định giá căn hộ chung cư Hà
+Nội.
+
+\paragraph{Tóm tắt kết quả các phần.}
+\begin{itemize}
+\item \textbf{Phần A (Cài đặt):} Các mô hình \texttt{CART} (Gini, entropy, sai số bình phương, cắt tỉa độ
+phức tạp chi phí), \texttt{Bagging}/\texttt{RandomForest} (kèm ước lượng OOB), \texttt{AdaBoost},
+\texttt{GradientBoosting} (bình phương và Huber) và \texttt{XGBLikeRegressor}/\texttt{Classifier} bậc hai đã
+được cài đặt từ đầu trong \texttt{src/trees/}, không dùng hàm huấn luyện của thư viện. Toàn bộ 59 kiểm thử
+đối chiếu trong \texttt{tests/} đều qua; trên bộ dữ liệu chuẩn \emph{diabetes} (Bảng~\ref{tab:demo}), RMSE
+kiểm định chéo 5 phần gập của mọi mô hình nhóm khớp sát scikit-learn và XGBoost.
+
+\item \textbf{Phần B (Chứng minh):} Năm mệnh đề nền tảng B.1–B.5 đã được chứng minh đầy đủ giả thiết trong
+Chương~\ref{chap:B}: tính lõm của Gini và entropy bảo đảm độ giảm tạp chất $\Delta I\ge 0$; phương sai tổ hợp
+tương quan $\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$ giải thích vai trò giảm tương quan của lấy mẫu đặc trưng
+trong rừng ngẫu nhiên; AdaBoost là mô hình cộng dồn từng bước cực tiểu mất mát mũ với trọng số
+$\alpha_t=\frac{1}{2}\log\frac{1-\varepsilon_t}{\varepsilon_t}$ và cận sai số huấn luyện suy giảm theo cấp
+số mũ; khai triển Taylor bậc hai cho trọng số lá tối ưu $w_j^\star=-G_j/(H_j+\lambda)$ và công thức Gain của
+XGBoost; xác suất mẫu ngoài túi $(1-\frac{1}{n})^n\to e^{-1}\approx 0{,}368$. Mỗi chứng minh đều nối trực
+tiếp tới kiểm chứng số trong Phần A và Phần C.
+
+\item \textbf{Phần C (Bài tập):} Bốn bài tập C.1–C.4 đã được giải và kiểm chứng tái lập bằng
+\texttt{scripts/part\_c.py}. Bài C.3 trên $12\,141$ tin chung cư chứng minh rõ thiên lệch của độ quan trọng
+theo tạp chất (MDI): một cột \emph{ID ngẫu nhiên} vô nghĩa được MDI xếp hạng \textbf{3/25} (cao hơn cả biến
+Nội thành), trong khi độ quan trọng hoán vị trên tập kiểm tra đẩy biến nhiễu này xuống hạng \textbf{25/25}
+(cuối bảng, $\Delta\mathrm{MSE}\approx 0$) và SHAP đặt ở hạng \textbf{12/25}. Bài C.4 cho thấy sai số OOB
+hội tụ về sai số kiểm định chéo khi đủ số cây ($b\ge 50$) nhưng không thay thế được đánh giá theo khối không
+gian hay thời gian.
+
+\item \textbf{Phần D (Ứng dụng định giá chung cư Hà Nội):} Quy trình từ làm sạch, bỏ trùng gần đúng
+($12\,141\to 9\,642$ tin), ánh xạ $57$ Phường/Xã 2025 ($59$ nhóm kiểm định), làm giàu $4$ đặc trưng không
+gian từ OpenStreetMap tới huấn luyện và diễn giải hoàn toàn tái lập qua \texttt{scripts/run\_all.py}. Tối ưu
+siêu tham số với ngân sách $30$ lần thử qua 5 hạt giống cho thấy tìm kiếm lưới, ngẫu nhiên và Optuna TPE cho
+kết quả kiểm định xấp xỉ nhau (chênh cỡ $10^{-3}$). Trên kiểm định theo phường/xã (vùng chưa từng thấy),
+\texttt{Boosting bậc hai (nhóm)} đạt tốt nhất với RMSE $\log$ $0{,}2613\pm 0{,}0233$ (MAPE $20{,}0\pm 1{,}6\%$);
+trên tập kiểm tra tuần cuối theo thời gian, \texttt{Rừng ngẫu nhiên (nhóm)} đạt RMSE $\log$ $0{,}1610\pm 0{,}0007$
+(MAPE $11{,}2\pm 0{,}1\%$) và \texttt{Boosting bậc hai (nhóm)} đạt $0{,}1639\pm 0{,}0015$ (MAPE $11{,}7\%$),
+cùng khớp sát thư viện và giảm gần một nửa sai số so với hồi quy hedonic tuyến tính ($20{,}9\%$). Bốn đặc
+trưng OSM đóng vai trò định vị dự án trên tập thời gian (giảm ~4 điểm \% MAPE), nhưng không giúp tổng quát
+sang phường mới. Phân tích SHAP và PDP cho thấy giá/m² bị chi phối mạnh nhất bởi \texttt{Quận/Huyện}, khoảng
+cách tới Hồ Gươm, diện tích và khoảng cách tới ga đường sắt đô thị.
+\end{itemize}
+
+\paragraph{Hướng phát triển.}
+\begin{enumerate}
+\item \emph{Dữ liệu nhiều nguồn và giá giao dịch:} thu thập dữ liệu dài kỳ hơn từ nhiều sàn có văn bản cho
+phép hợp lệ và đối chiếu thêm nguồn giá giao dịch thực tế để hiệu chỉnh thiên lệch đi lên của giá rao bán.
+\item \emph{Mã hóa biến phân loại theo nhóm:} thay mã số nguyên theo tần suất cho các biến nhiều mức
+(\texttt{Quận/Huyện}, dự án) bằng \emph{out-of-fold target encoding} hoặc biểu diễn liên tục có chính quy
+hóa nhằm khắc phục điểm yếu của CART đơn lẻ khi gặp quận/huyện mới ở kiểm định theo khối không gian.
+\item \emph{Ranh giới đa giác hành chính 2025:} dùng tệp bản đồ đa giác chính thức của $126$ phường/xã mới
+(phép kiểm tra \emph{point-in-polygon}) kết hợp địa chỉ chuẩn hóa từng tòa nhà để loại bỏ sai số gán phường ở
+những phường cũ bị chia tách.
+\item \emph{Mở rộng mô hình theo chuỗi thời gian:} khi có chuỗi dữ liệu nhiều tháng hoặc nhiều năm, kết hợp
+đặc trưng thời điểm và chỉ số vĩ mô để dự báo xu hướng biến động giá thay vì chỉ định giá tĩnh trong cửa sổ
+ngắn.
+\end{enumerate}

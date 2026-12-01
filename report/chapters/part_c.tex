@@ -2,8 +2,9 @@
 \label{chap:C}
 
 Mọi số liệu trong chương được tái lập bằng \texttt{python scripts/part\_c.py} (kết quả ở
-\texttt{results/part\_c.json}, hình ở \texttt{report/figures/}). Logarit trong C.1 là cơ số 2 (bit) để
-khớp với Quinlan (1986).
+\texttt{results/part\_c.json}, hình ở \texttt{report/figures/}). Theo quy ước chung, $\log$ là logarit tự nhiên
+nên entropy và độ lợi thông tin tính bằng nat (Quinlan 1986 dùng bit; giá trị bit $=$ giá trị nat$/\ln2$,
+thứ hạng các phép tách không đổi).
 
 % ---------------------------------------------------------------------------------------------
 \section{C.1 – Dựng tay cây độ sâu 2 trên bảng PlayTennis}
@@ -12,34 +13,34 @@ Bảng 14 mẫu của Quinlan (1986) có 4 thuộc tính phân loại (Outlook, 
 nhãn PlayTennis gồm 9 \emph{Yes}, 5 \emph{No}.
 
 \paragraph{Tạp chất tại gốc.}
-$H(S)=-\tfrac{9}{14}\log_2\tfrac{9}{14}-\tfrac{5}{14}\log_2\tfrac{5}{14}=0{,}940$;
+$H(S)=-\tfrac{9}{14}\log\tfrac{9}{14}-\tfrac{5}{14}\log\tfrac{5}{14}=0{,}652$;
 $G(S)=1-\big(\tfrac{9}{14}\big)^2-\big(\tfrac{5}{14}\big)^2=\tfrac{90}{196}=0{,}459$.
 
 \paragraph{Độ lợi tại gốc} (tách nhiều nhánh theo từng giá trị, kiểu ID3). Ví dụ với Outlook:
 Sunny $(2Y,3N)$, Overcast $(4Y,0N)$, Rain $(3Y,2N)$, nên
-$\mathrm{IG}=0{,}940-\big[\tfrac5{14}0{,}971+\tfrac4{14}\cdot0+\tfrac5{14}0{,}971\big]=0{,}247$ và
+$\mathrm{IG}=0{,}652-\big[\tfrac5{14}0{,}673+\tfrac4{14}\cdot0+\tfrac5{14}0{,}673\big]=0{,}171$ và
 $\Delta G=0{,}459-\tfrac{10}{14}\cdot0{,}48=0{,}116$.
 
 \begin{table}[H]
 \centering
 \begin{tabular}{lcc}
 \toprule
-Thuộc tính & Độ lợi thông tin (bit) & Độ giảm Gini \\
+Thuộc tính & Độ lợi thông tin (nat) & Độ giảm Gini \\
 \midrule
-Outlook     & \textbf{0,2467} & \textbf{0,1163} \\
-Humidity    & 0,1518 & 0,0918 \\
-Wind        & 0,0481 & 0,0306 \\
-Temperature & 0,0292 & 0,0187 \\
+Outlook     & \textbf{0,1710} & \textbf{0,1163} \\
+Humidity    & 0,1052 & 0,0918 \\
+Wind        & 0,0334 & 0,0306 \\
+Temperature & 0,0203 & 0,0187 \\
 \bottomrule
 \end{tabular}
 \caption{Độ lợi của từng thuộc tính tại gốc. Hai tiêu chí cho cùng thứ hạng.}
 \end{table}
 
 \paragraph{Tầng thứ hai.} Nhánh Overcast thuần nhất (4 Yes) nên là lá. Nhánh Sunny $(2Y,3N)$, tạp chất
-$0{,}971$ bit: Humidity tách thành High $(0Y,3N)$ và Normal $(2Y,0N)$, đều thuần nhất, độ lợi
-$0{,}971$ (Gini $0{,}48$), lớn hơn Temperature ($0{,}571$; $0{,}28$) và Wind ($0{,}020$; $0{,}013$).
-Nhánh Rain $(3Y,2N)$: Wind tách thành Weak $(3Y,0N)$ và Strong $(0Y,2N)$, độ lợi $0{,}971$ (Gini
-$0{,}48$), lớn hơn Humidity và Temperature ($0{,}020$; $0{,}013$). Cây thu được:
+$0{,}673$: Humidity tách thành High $(0Y,3N)$ và Normal $(2Y,0N)$, đều thuần nhất, độ lợi
+$0{,}673$ (Gini $0{,}48$), lớn hơn Temperature ($0{,}396$; $0{,}28$) và Wind ($0{,}014$; $0{,}013$).
+Nhánh Rain $(3Y,2N)$: Wind tách thành Weak $(3Y,0N)$ và Strong $(0Y,2N)$, độ lợi $0{,}673$ (Gini
+$0{,}48$), lớn hơn Humidity và Temperature ($0{,}014$; $0{,}013$). Cây thu được:
 \begin{center}
 \begin{tabular}{l}
 Outlook $=$ Overcast $\Rightarrow$ Yes\\

@@ -73,40 +73,34 @@ Viết thẳng bằng LaTeX trong `report/`, mỗi chứng minh nêu đủ giả
 ## 5. Phần D – Ứng dụng (30đ)
 
 ### D.1 Thu thập dữ liệu
-> **Đã kiểm tra nguồn (29/11/2026) – xem [NGUON_DU_LIEU.md](NGUON_DU_LIEU.md).** batdongsan và nhatot không crawl tự động được (chặn bot / điều khoản cấm); homedy, mogi, alonhadat phải xin phép bằng văn bản trước. Các gạch đầu dòng dưới đây áp dụng sau khi có phép.
+> **Phương án D.1 cuối cùng (đã chốt sau khi đánh giá nguồn ngày 29/11/2026 – xem [NGUON_DU_LIEU.md](NGUON_DU_LIEU.md)):** `batdongsan.com.vn` và `nhatot` chặn bot hoặc cấm trong điều khoản; `homedy`, `mogi`, `alonhadat` yêu cầu đồng ý bằng văn bản. Theo quy định của đề, nhóm quyết định **không crawl tự động và không gửi email xin phép**, mà dùng bộ dữ liệu công bố 2024 của [TN8203](https://github.com/TN8203/Hanoi-Housing-Prices-Prediction) (15.145 tin thô từ batdongsan.com.vn, đăng 31/01–11/03/2024, đủ 6 tuần $\ge 4$ tuần, có trích dẫn và không phát hành lại) kết hợp mẫu nhập tay `data/manual/listings.csv` (`scripts/fetch_tn8203.py`, `src/housing.py`). ✅ **Đã xong.**
 
-- **Mục tiêu:** ≥ 5.000 tin rao bán căn hộ, kéo dài ≥ 4 tuần, mỗi bản ghi có `crawled_at`.
-- **Bắt đầu crawl ngay trong tuần 1.** Đề chỉ có 3 tuần mà yêu cầu thu thập ≥ 4 tuần, nên phải chạy lịch crawl hằng ngày từ sớm và có thể kéo tới sát hạn; nêu rõ giới hạn này trong báo cáo.
-- **Kiểm tra trước khi crawl:** `robots.txt` và điều khoản sử dụng của từng nguồn (batdongsan.com.vn, nhatot/chotot, alonhadat, …). Chỉ crawl tự động nguồn cho phép; giới hạn tần suất (vd. ≥ 2–3 giây/request); không vượt chặn bot. Nguồn không cho phép: dùng bộ dữ liệu đã công bố (vd. dữ liệu 2024 của TN8203, Kaggle) có trích dẫn + bổ sung thủ công.
-- **Không lưu dữ liệu cá nhân:** bỏ tên/số điện thoại người đăng.
+- **Không lưu dữ liệu cá nhân:** bỏ tên/số điện thoại người đăng và mô tả tự do (`src/housing.py`).
 
-### D.2 Làm sạch và làm giàu
-1. Trùng lặp: chính xác (theo mã tin) + **gần đúng giữa các nguồn** (khóa: dự án + diện tích ±1 m² + số phòng + giá ±2%, cộng độ tương tự tiêu đề/mô tả bằng TF-IDF cosine hoặc MinHash).
-2. Chuẩn hóa giá: "tỷ", "triệu", "triệu/m²" → VNĐ và VNĐ/m²; giá "thỏa thuận" tách riêng (không dùng huấn luyện; có thể dùng để minh họa dự đoán).
-3. Ngoại lai: lọc theo giá/m² theo quận (IQR hoặc phân vị 1–99%), diện tích phi lý.
-4. **Địa chỉ theo đơn vị hành chính cấp xã sau sắp xếp 2025** (bỏ cấp quận/huyện): lập bảng ánh xạ phường/xã cũ → phường/xã mới theo nghị quyết sắp xếp của Hà Nội; giữ cả cột quận cũ để phân tích.
-5. Mã hóa địa lý: tọa độ dự án/tòa nhà bằng Nominatim (tuân thủ chính sách: ≤ 1 request/giây, có cache) hoặc tọa độ có sẵn trong tin; geocode theo **dự án** (ít truy vấn hơn nhiều so với theo tin).
-6. Đặc trưng không gian từ OpenStreetMap (OSMnx/Overpass, tải một lần rồi tính cục bộ): khoảng cách tới trung tâm (Hồ Hoàn Kiếm), ga đường sắt đô thị gần nhất (Cát Linh–Hà Đông, Nhổn–Ga Hà Nội), số trường học / công viên trong bán kính 1 km.
-7. Đặc trưng từ tin: diện tích, phòng ngủ, toilet, tầng, hướng, pháp lý, nội thất, tuổi dự án nếu có.
+### D.2 Làm sạch và làm giàu ✅ **Đã xong (`scripts/d2_enrich.py`, `src/housing.py`)**
+1. Trùng lặp: bỏ trùng gần đúng theo khóa (dự án + số phòng ngủ + diện tích làm tròn 1 m² + `log(giá/m²)` làm tròn 0,01, giữ tin đăng muộn nhất), giảm 12.141 → 9.642 tin.
+2. Chuẩn hóa giá & ngoại lai: lọc diện tích 15–500 m², giá/m² trong phân vị 0,5%–99,5%; tin giá "thỏa thuận" tách riêng ở `eng_chungcu_thoathuan.csv`.
+3. **Địa chỉ theo đơn vị hành chính cấp xã sau sắp xếp 2025:** ánh xạ phường/xã cũ → 57 phường/xã mới (59 nhóm kể cả 2 nhóm khuyết phường) từ bảng mở Dorabot (CC BY 4.0) + địa chỉ OSM cho phường cũ bị chia tách.
+4. Mã hóa địa lý: tọa độ theo dự án bằng Nominatim (≤ 1 request/giây, User-Agent riêng, cache `data/external/osm/nominatim_cache.json`).
+5. Đặc trưng không gian từ OpenStreetMap (Overpass, tải một lần): khoảng cách tới Hồ Gươm, ga đường sắt đô thị gần nhất (20 ga tuyến 2A & trên cao tuyến 3), công viên gần nhất và số trường học trong bán kính 1 km.
 
-Đầu ra: `data/processed/apartments.parquet` + `data/datasheet.md`.
+Đầu ra: `data/processed/enriched.csv`, `results/d2_enrich.json`, `data/datasheet.md`.
 
-### D.3 Mô hình hóa
-- **Biến mục tiêu: log(giá/m²).**
-- So sánh: hồi quy hedonic tuyến tính (OLS/Ridge trên đặc trưng đã mã hóa) · CART · RF · GBM · boosting bậc hai — **cả bản của nhóm (Phần A) và bản thư viện** (sklearn, XGBoost/LightGBM).
+### D.3 Mô hình hóa ✅ **Đã xong (`scripts/part_d.py`)**
+- **Biến mục tiêu: `log(giá/m²)`.**
+- So sánh: mốc trung bình · hồi quy hedonic tuyến tính (Ridge trên đặc trưng đã mã hóa) · CART (nhóm) · rừng ngẫu nhiên (nhóm & sklearn) · tăng cường bậc hai (nhóm & XGBoost) trên 28 đặc trưng.
 
-### D.4 Tối ưu siêu tham số
-- So sánh **grid search, random search, Optuna TPE với cùng ngân sách** (vd. 60 lần đánh giá mỗi phương pháp) trên cùng không gian tham số.
-- Dừng sớm cho boosting (theo tập kiểm định); pruner của Optuna.
-- Lặp mỗi phương pháp với 5 seed; vẽ đường "điểm tốt nhất theo số lần thử" kèm dải ± std.
+### D.4 Tối ưu siêu tham số ✅ **Đã xong (`scripts/d4_hpo.py`)**
+- So sánh **grid search, random search, Optuna TPE với cùng ngân sách 30 lần thử** trên cùng miền 7 tham số (`results/d4_hpo.json`, `results/d4_best_params.json`, `report/figures/d4_hpo.png`).
+- Dừng sớm (50 vòng không cải thiện) trên CV 3 phần gập theo phường của tập huấn luyện; không chạm tới tập kiểm tra.
+- Lặp mỗi phương pháp với 5 seed (`0..4`); vẽ đường "điểm tốt nhất theo số lần thử" kèm dải ± std.
 
-### D.5 Đánh giá và diễn giải
-- **Tập kiểm tra theo thời gian:** tuần thu thập cuối cùng, tách ra từ đầu, không đụng tới khi chọn mô hình.
-- **CV theo khối không gian:** `GroupKFold` nhóm theo phường/xã (mới), 5 fold.
-- Chỉ số: RMSE trên thang log, MAPE trên giá/m²; mean ± std.
-- Diễn giải: SHAP (TreeExplainer) + PDP cho diện tích, khoảng cách trung tâm, khoảng cách ga.
-- Thảo luận: giá rao bán ≠ giá giao dịch (thiên lệch lên), tin trùng/ảo, phạm vi thời gian ngắn.
-- Model card: `models/model_card.md`.
+### D.5 Đánh giá và diễn giải ✅ **Đã xong (`scripts/part_d.py`, `scripts/make_tables.py`)**
+- **Tập kiểm tra theo thời gian:** tuần thu thập cuối cùng (từ 04/03/2024, 1.433 tin), 5 seed.
+- **CV theo khối không gian:** `group_kfold` nhóm theo Phường/Xã 2025, 5 fold (59 nhóm).
+- Chỉ số: RMSE trên thang log, MAPE trên giá/m²; mean ± std (`results/part_d.json`), kiểm định đóng góp có/không OSM.
+- Diễn giải: TreeSHAP (XGBoost, `d5_shap.png`) + PDP (rừng ngẫu nhiên nhóm, `d5_pdp.png`) cho khoảng cách Hồ Gươm, diện tích, khoảng cách ga metro, khoảng cách công viên.
+- Thảo luận & tài liệu: `report/chapters/part_d_results.tex`, `models/model_card.md`.
 
 ## 6. Lịch làm việc và phân công
 
@@ -134,11 +128,11 @@ Phân công đề xuất, nhóm tự điều chỉnh. Tham khảo: Thọ phụ t
 
 ## 8. Danh sách kiểm tra trước khi nộp
 
-- [ ] Báo cáo LaTeX 25–40 trang, đủ chứng minh B.1–B.5
-- [ ] Repo Git + `environment.yml` + `run_all` chạy lại được từ dữ liệu thô
-- [ ] `tests/` đối chiếu Phần A với thư viện đều qua
-- [ ] Dữ liệu hoặc script thu thập + datasheet
-- [ ] Model card
-- [ ] Mọi kết quả có mean ± std (≥ 5 seed/fold)
-- [ ] Phụ lục khai báo dùng công cụ AI
-- [ ] Trích dẫn mọi nguồn dữ liệu/code bên ngoài
+- [ ] Báo cáo LaTeX 25–40 trang (đã đủ nội dung A, B, C, D, Kết luận, Phụ lục; cần biên dịch trên Overleaf để kiểm tra số trang & cảnh báo)
+- [x] Repo Git + `requirements.txt` / `pyproject.toml` + `scripts/run_all.py` chạy lại được từ dữ liệu thô
+- [x] `tests/` (59 test) đối chiếu Phần A và xử lý dữ liệu Phần D đều qua
+- [x] Script tải/làm giàu dữ liệu + `data/datasheet.md`
+- [x] Model card (`models/model_card.md`)
+- [x] Mọi kết quả có mean ± std (5 seed / 5 fold)
+- [x] Phụ lục khai báo dùng công cụ AI (`report/chapters/appendix.tex` – nhóm tự rà soát câu đánh dấu)
+- [x] Trích dẫn mọi nguồn dữ liệu/code bên ngoài (TN8203, Dorabot, OpenStreetMap)

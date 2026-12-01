@@ -1,4 +1,8 @@
 numpy>=2.0
-scikit-learn>=1.5   # chỉ để đối chiếu kết quả Phần A
-xgboost>=2.0        # chỉ để đối chiếu Phần A.4
+pandas>=2.0
+matplotlib>=3.8
+scikit-learn>=1.5   # đối chiếu Phần A; rừng ngẫu nhiên thư viện ở Phần D
+xgboost>=2.0        # đối chiếu A.4; SHAP (pred_contribs) và HPO ở Phần D
+optuna>=4.0         # D.4: tìm kiếm TPE
+requests>=2.31      # D.2: Nominatim, Overpass
 pytest>=8.0

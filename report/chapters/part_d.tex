@@ -1,0 +1,82 @@
+\chapter{Ứng dụng: định giá căn hộ chung cư Hà Nội (Phần D)}
+\label{chap:D}
+
+\input{chapters/part_d_tables}
+
+Mục tiêu là dự đoán $y=\log(\text{giá}/\text{m}^2)$ của một tin rao bán căn hộ chung cư tại Hà Nội từ đặc
+điểm của tin. Dùng thang $\log$ vì giá/m² lệch phải và sai số tương đối mới có ý nghĩa kinh tế: sai
+$0{,}1$ trên thang $\log$ tương đương sai khoảng $10\%$ giá. Toàn bộ chương tái lập bằng
+\texttt{scripts/d2\_enrich.py}, \texttt{d4\_hpo.py}, \texttt{part\_d.py}, \texttt{make\_tables.py}.
+
+% ---------------------------------------------------------------------------------------------
+\section{D.1 – Dữ liệu}
+
+\paragraph{Nguồn và lý do chọn.} Nhóm đã kiểm tra robots.txt và điều khoản sử dụng của 10 trang tin bất
+động sản (\texttt{docs/NGUON\_DU\_LIEU.md}): batdongsan.com.vn và nhatot chặn truy cập tự động, điều khoản
+của nhatot, homedy, mogi và alonhadat cấm sao chép khi chưa có văn bản đồng ý. Theo quy định của đề, nhóm
+không thu thập tự động mà dùng bộ dữ liệu đã công bố của Thảo, Anh, Tâm (2024)~\cite{tn8203}: 15\,145 tin
+rao bán chung cư Hà Nội lấy từ batdongsan.com.vn, đăng từ 31/01 đến 11/03/2024, tức 6 tuần. Mỗi tin có
+ngày đăng, nên vẫn dựng được tập kiểm tra theo thời gian. Kho gốc không có giấy phép nên dữ liệu chỉ dùng cho
+học tập, không phát hành lại; \texttt{scripts/fetch\_tn8203.py} tải lại đúng commit đã dùng. Mẫu
+\texttt{data/manual/listings.csv} cho phép bổ sung tin nhập tay (có thời điểm và nguồn); bộ nạp tự gộp.
+
+\paragraph{Làm sạch.} Lọc diện tích 15–500 m² và giá/m² ngoài phân vị 0,5\%–99,5\% (tin nhập sai đơn vị,
+ví dụ giá tổng ghi vào ô giá/m²) còn 12\,141 tin. Tin giá ``thỏa thuận'' nằm ở tệp riêng và không dùng.
+Bỏ trùng gần đúng: hai tin cùng dự án, cùng số phòng ngủ, diện tích làm tròn tới 1 m² và
+$\log(\text{giá}/\text{m}^2)$ làm tròn tới $0{,}01$ (giá lệch dưới khoảng 1\%) được coi là một căn đăng lại; giữ
+tin đăng muộn nhất. Bước này bỏ 2\,499 tin (20,6\%), còn \nD{} tin. Bỏ trùng \emph{trước} khi chia là cần
+thiết: nếu cùng một căn nằm ở cả tập huấn luyện và tập kiểm tra, sai số kiểm tra bị đánh giá thấp.
+
+\paragraph{Đặc trưng.} 24 đặc trưng từ tin: diện tích, số phòng ngủ, số toilet, tầng (thấp/trung/cao), cờ
+nội thành; 7 biến phân loại (quận/huyện, pháp lý, nội thất, loại hình, loại tin, hướng nhà, hướng ban
+công) mã hóa bằng số nguyên theo tần suất (cây không cần one-hot; mô hình hedonic dùng one-hot); 12 cờ
+tiện ích trích từ văn bản tin. Không dùng tên, số điện thoại người đăng hay mô tả tự do.
+
+\tabWeeks
+
+% ---------------------------------------------------------------------------------------------
+\section{D.2 – Chuẩn hóa địa chỉ và làm giàu không gian}
+
+\paragraph{Đơn vị hành chính cấp xã sau sắp xếp 2025.} Từ 01/07/2025 Hà Nội bỏ cấp quận/huyện và còn 126
+phường/xã (Nghị quyết 1656/NQ-UBTVQH15~\cite{nq1656}). Dữ liệu năm 2024 ghi phường cũ, nên nhóm ánh xạ sang
+phường mới bằng bảng mở của Dorabot~\cite{dorabot} (877 dòng cho Hà Nội, chép từng khoản của nghị quyết, CC
+BY 4.0). Khó khăn chính: nhiều phường cũ bị \emph{chia} cho vài phường mới (ví dụ Mễ Trì chia cho Yên Hòa,
+Từ Liêm, Đại Mỗ). Khi đó nhóm dùng tọa độ của dự án: phường mới được lấy từ địa chỉ OpenStreetMap trả về
+(OSM đã cập nhật địa giới mới), chỉ chấp nhận nếu nó nằm trong danh sách phường mới mà nghị quyết cho phép;
+nếu không có thì lấy phường mới đầu tiên trong nghị quyết. Ba tên lệch chính tả hoặc đã đổi ở đợt sắp
+xếp trước (Mỗ Lao/Mộ Lao, Trung Tự, Văn Miếu) được sửa bằng bảng bí danh. Phường/Xã 2025 là đơn vị nhóm của
+kiểm định chéo theo không gian.
+
+\paragraph{Mã hóa địa lý.} Geocode theo \emph{dự án} thay vì theo tin (1\,184 bộ dự án–phường–quận
+thay vì hơn 12 nghìn tin) qua Nominatim, đúng chính sách sử dụng: một luồng, tối đa 1 request/giây,
+User-Agent riêng, có cache (khoảng 1\,700 truy vấn, chạy một lần). Thứ tự dự phòng: tên dự án kèm quận
+$\to$ tên dự án $\to$ phường $\to$ tâm quận; kết quả cách tâm quận quá 10 km bị loại (tên dự án trùng ở nơi
+khác).
+
+\paragraph{Đặc trưng từ OpenStreetMap.} Tải một lần qua Overpass (ODbL~\cite{osm}): ga đường sắt đô thị,
+trường học, công viên trong khung bao Hà Nội. OSM gắn cùng thẻ cho cả ga đang quy hoạch, nên chỉ giữ 20 ga
+của tuyến 2A (vận hành từ 11/2021) và 8 ga trên cao của tuyến 3 (mở 08/2024, đã hoàn thiện lúc tin được
+đăng). Bốn đặc trưng tính bằng khoảng cách vòng lớn (haversine): khoảng cách tới Hồ Gươm, tới ga gần nhất,
+tới công viên gần nhất, và số trường trong bán kính 1 km.
+
+\dTwoText
+
+% ---------------------------------------------------------------------------------------------
+\section{D.3 – Mô hình}
+\begin{itemize}
+\item \textbf{Mốc}: dự đoán trung bình tập huấn luyện.
+\item \textbf{Hồi quy hedonic tuyến tính}~\cite{rosen74}: $y=\beta_0+\sum_j\beta_jx_j+\varepsilon$ với biến
+số chuẩn hóa và biến phân loại one-hot, ước lượng Ridge ($\lambda=1$) để ổn định khi có mức hiếm.
+\item \textbf{CART} của nhóm (\texttt{min\_samples\_leaf}=5, \texttt{ccp\_alpha}=$10^{-4}$).
+\item \textbf{Rừng ngẫu nhiên} của nhóm và của sklearn (100 cây, \texttt{max\_features}=0,33 theo gợi ý
+$p/3$ của Breiman cho hồi quy, \texttt{min\_samples\_leaf}=3).
+\item \textbf{Tăng cường bậc hai} của nhóm (A.4) và \textbf{XGBoost} thư viện, cùng siêu tham số chọn ở D.4.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------------
+\section{D.4 – Tối ưu siêu tham số}
+\input{chapters/part_d_hpo}
+
+% ---------------------------------------------------------------------------------------------
+\section{D.5 – Đánh giá và diễn giải}
+\input{chapters/part_d_results}

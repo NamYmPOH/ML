@@ -1,0 +1,172 @@
+\chapter{Phương pháp và cài đặt (Phần A)}
+\label{chap:A}
+
+Mọi thuật toán trong chương này được cài đặt từ đầu bằng NumPy trong thư mục \texttt{src/trees/}; không
+gọi hàm huấn luyện nào của scikit-learn hay XGBoost. Hai thư viện này chỉ được dùng trong
+\texttt{tests/} và \texttt{scripts/demo.py} để đối chiếu kết quả. Ký hiệu: dữ liệu
+$\{(x_i,y_i)\}_{i=1}^n$, $x_i\in\mathbb{R}^d$, trọng số mẫu $w_i\ge0$; $\log$ là logarit tự nhiên.
+
+% ---------------------------------------------------------------------------------------------
+\section{A.1 – Cây phân loại và hồi quy (CART)}
+\label{sec:A1}
+
+\paragraph{Bài toán tối ưu.} Một cây nhị phân $T$ chia không gian đặc trưng thành các miền lá
+$R_1,\dots,R_{|\tilde T|}$ và dự đoán hằng số $c_m$ trên mỗi miền. Tìm cây tối ưu toàn cục là bài toán
+NP-khó, nên CART dựng cây \emph{tham lam}: tại mỗi nút $t$, chọn đặc trưng $j$ và ngưỡng $s$ làm cực đại độ
+giảm tạp chất
+\[
+(j^\star,s^\star)=\arg\max_{j,s}\ \Delta I(j,s)=I(t)-\frac{w_L}{w_t}I(t_L)-\frac{w_R}{w_t}I(t_R),
+\qquad t_L=\{x\in t:x_j\le s\},\ t_R=t\setminus t_L .
+\]
+Tạp chất $I$ là chỉ số Gini $1-\sum_kp_k^2$ hoặc entropy $-\sum_kp_k\log p_k$ cho phân loại (Mệnh đề
+B.1 bảo đảm $\Delta I\ge0$), và phương sai có trọng số $\frac1{w_t}\sum_{i\in t}w_i(y_i-\bar y_t)^2$ cho hồi
+quy. Với hồi quy, cực tiểu tổng bình phương trong một lá cho $c_m^\star=\bar y_{R_m}$ (trung bình có
+trọng số), nên $\Delta I$ chính là mức giảm sai số bình phương huấn luyện khi tách.
+
+\paragraph{Tìm ngưỡng trong $O(n\log n)$.} Với mỗi đặc trưng, sắp xếp các mẫu của nút một lần; khi quét
+vị trí tách từ trái sang phải, các thống kê đủ của con trái (tổng trọng số, tổng $wy$, tổng $wy^2$ hoặc
+vector tổng trọng số theo lớp) là tổng tích lũy, con phải là phần bù. Do đó tạp chất của \emph{mọi} vị
+trí tách được tính trong $O(n)$ sau khi sắp xếp, cho chi phí $O(d\,n\log n)$ mỗi nút. Chỉ xét vị trí giữa
+hai giá trị khác nhau (chênh lệch $>10^{-7}$); ngưỡng là trung điểm, mẫu $x_j\le s$ đi sang trái.
+
+\paragraph{Điều kiện dừng.} \texttt{max\_depth}, \texttt{min\_samples\_split}, \texttt{min\_samples\_leaf}
+và nút thuần nhất. Tham số \texttt{max\_features} lấy ngẫu nhiên không hoàn lại một tập con đặc trưng
+\emph{tại mỗi nút} (dùng cho rừng ngẫu nhiên, mục~\ref{sec:A2}).
+
+\paragraph{Cắt tỉa theo độ phức tạp chi phí.} Đặt $R(t)=\frac{w_t}{w_{\text{gốc}}}I(t)$ và với cây con
+$T_t$ gốc $t$ đặt $R(T_t)=\sum_{\ell\in\tilde T_t}R(\ell)$. Hàm mục tiêu có phạt là
+$R_\alpha(T)=R(T)+\alpha|\tilde T|$. Breiman và cộng sự (1984) chỉ ra rằng các cây tối ưu
+$T^\star(\alpha)$ lồng nhau và thay đổi tại các giá trị
+\[
+g(t)=\frac{R(t)-R(T_t)}{|\tilde T_t|-1},
+\]
+gọi là $\alpha$ hiệu dụng của nút trong $t$: khi $\alpha\ge g(t)$, thay $T_t$ bằng lá $t$ không làm tăng
+$R_\alpha$. Thuật toán \emph{weakest-link} lặp lại: tìm nút có $g(t)$ nhỏ nhất, cắt nó thành lá, cập nhật
+$g$ của các tổ tiên. Kết quả là dãy $0=\alpha_0<\alpha_1<\dots$ và dãy tổng tạp chất lá tương ứng
+(\texttt{cost\_complexity\_pruning\_path}); \texttt{ccp\_alpha} dừng khi $\min_tg(t)>\alpha$.
+
+\paragraph{Độ quan trọng đặc trưng (MDI).} Tổng các $w_t\,\Delta I(t)$ của những nút tách theo đặc trưng
+$j$, chuẩn hóa để tổng bằng 1. Mục C.3 cho thấy chỉ số này thiên lệch về đặc trưng nhiều giá trị.
+
+% ---------------------------------------------------------------------------------------------
+\section{A.2 – Bagging, rừng ngẫu nhiên và sai số ngoài túi}
+\label{sec:A2}
+
+\paragraph{Thuật toán.} Với $b=1,\dots,B$: rút mẫu bootstrap gồm $n$ lần rút có hoàn lại; huấn luyện cây
+sâu $T_b$ (không cắt tỉa) trên mẫu đó; dự đoán của tổ hợp là $\hat f(x)=\frac1B\sum_bT_b(x)$ (hồi quy)
+hoặc trung bình xác suất lớp (phân loại). Bagging dùng mọi đặc trưng tại mỗi nút; rừng ngẫu nhiên
+(Breiman 2001) chỉ xét \texttt{max\_features} đặc trưng chọn ngẫu nhiên tại mỗi nút. Theo Mệnh đề B.2,
+phương sai của trung bình là $\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$; lấy mẫu đặc trưng giảm tương quan
+$\rho$ giữa các cây nên giảm phần không triệt tiêu được khi tăng $B$.
+
+\paragraph{Bootstrap dưới dạng trọng số.} Thay vì sao chép dòng, số lần mẫu $i$ được rút
+$c_{bi}\sim$ Đa thức$(n;\frac1n,\dots,\frac1n)$ được truyền vào cây làm \texttt{sample\_weight}. Với CART,
+trọng số nguyên $c$ tương đương nhân bản mẫu $c$ lần (đã kiểm thử), nên cách làm này đúng mà nhanh hơn.
+
+\paragraph{Ước lượng ngoài túi (OOB).} Mẫu $i$ nằm ngoài túi của cây $b$ khi $c_{bi}=0$, xảy ra với xác
+suất $(1-\frac1n)^n\approx e^{-1}$ (Mệnh đề B.5). Dự đoán OOB của mẫu $i$ là trung bình các cây mà nó
+nằm ngoài túi; sai số OOB là ước lượng gần như không chệch của sai số tổng quát mà không cần tập kiểm
+định. Cài đặt lưu \texttt{oob\_errors\_[b]} = sai số OOB sau $b+1$ cây (cập nhật tăng dần) để vẽ đường
+OOB theo số cây ở mục C.4.
+
+% ---------------------------------------------------------------------------------------------
+\section{A.3 – AdaBoost và tăng cường gradient}
+\label{sec:A3}
+
+\paragraph{AdaBoost (hai lớp, $y\in\{-1,+1\}$).} Khởi tạo $D_1(i)=\frac1n$. Ở vòng $t$: chọn cây gốc
+$h_t$ cực tiểu sai số có trọng số $\varepsilon_t=\sum_iD_t(i)\1\{h_t(x_i)\ne y_i\}$ (tìm vét cạn mọi đặc
+trưng, ngưỡng và chiều bằng tổng tích lũy); đặt $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$;
+cập nhật $D_{t+1}(i)\propto D_t(i)\exp(-\alpha_ty_ih_t(x_i))$. Bộ phân loại cuối là
+$\operatorname{sign}F_T(x)$, $F_T=\sum_t\alpha_th_t$. Mệnh đề B.3 chứng minh đây là cực tiểu từng bước
+mất mát mũ $\sum_i\exp(-y_iF(x_i))$ và sai số huấn luyện $\le\prod_t2\sqrt{\varepsilon_t(1-\varepsilon_t)}$;
+cài đặt lưu $\varepsilon_t,\alpha_t,D_t$ và cận này để kiểm chứng (mục C.2).
+
+\paragraph{Tăng cường gradient (Friedman 2001).} Cực tiểu $\sum_iL(y_i,F(x_i))$ bằng hạ gradient trong
+không gian hàm: $F_0=\arg\min_c\sum_iL(y_i,c)$; ở vòng $m$, tính giả phần dư
+$r_{im}=-\partial L(y_i,F)/\partial F|_{F=F_{m-1}(x_i)}$, khớp cây hồi quy vào $r_{im}$, tính lại giá trị
+lá $\gamma_{jm}=\arg\min_\gamma\sum_{x_i\in R_{jm}}L(y_i,F_{m-1}(x_i)+\gamma)$ rồi cập nhật
+$F_m=F_{m-1}+\nu\sum_j\gamma_{jm}\1\{x\in R_{jm}\}$ với hệ số co $\nu\in(0,1]$.
+\begin{itemize}
+\item \emph{Bình phương} $L=\frac12(y-F)^2$: $F_0=\bar y$, $r=y-F$, giá trị lá là trung bình phần dư.
+\item \emph{Huber} $L_\delta(r)=\frac12r^2$ nếu $|r|\le\delta$, $\delta(|r|-\frac\delta2)$ nếu ngược lại:
+$F_0$ là trung vị; $\delta_m$ là phân vị mức \texttt{alpha} của $|y-F_{m-1}|$; giả phần dư là $r$ bị cắt
+về $[-\delta,\delta]$; giá trị lá dùng bước một chiều xấp xỉ của Friedman:
+$\tilde r+\frac1{n_j}\sum_{i\in R_j}\operatorname{sign}(r_i-\tilde r)\min(\delta,|r_i-\tilde r|)$ với
+$\tilde r$ là trung vị phần dư trong lá. Huber bền với giá rao nhập sai (đuôi nặng).
+\item \emph{Lấy mẫu con} (\texttt{subsample} $<1$): mỗi vòng khớp cây trên mẫu con không hoàn lại
+(stochastic gradient boosting), vừa nhanh hơn vừa có tác dụng chính quy hóa.
+\end{itemize}
+\texttt{staged\_predict} trả về $F_m$ sau từng vòng để chọn số vòng (dừng sớm) trên tập kiểm định.
+
+% ---------------------------------------------------------------------------------------------
+\section{A.4 – Tăng cường bậc hai kiểu XGBoost}
+\label{sec:A4}
+
+Ở vòng $t$, với $g_i=\partial_FL(y_i,F_{t-1}(x_i))$ và $h_i=\partial_F^2L(y_i,F_{t-1}(x_i))$, khai triển
+Taylor bậc hai và thêm phạt $\Omega(f)=\gamma T+\frac\lambda2\sum_jw_j^2$ cho mục tiêu xấp xỉ theo các
+trọng số lá. Mệnh đề B.4 cho trọng số lá tối ưu và độ lợi của một phép tách:
+\[
+w_j^\star=-\frac{G_j}{H_j+\lambda},\qquad
+\mathrm{Gain}=\frac12\Big[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\Big]-\gamma,
+\]
+với $G_j=\sum_{i\in I_j}g_i$, $H_j=\sum_{i\in I_j}h_i$. Cây được dựng tham lam chính xác: với mỗi đặc
+trưng đã sắp xếp, $G_L,H_L$ là tổng tích lũy, nên mọi ngưỡng được đánh giá trong $O(n)$. Phép tách chỉ hợp
+lệ khi $H_L,H_R\ge$ \texttt{min\_child\_weight}. Giống XGBoost, cây được mở rộng tới độ sâu tối đa khi có
+phép tách có độ lợi phần trong ngoặc dương, sau đó \emph{cắt tỉa từ dưới lên} mọi nút có hai con là lá
+và $\mathrm{Gain}<0$; nhờ vậy giữ được một phép tách yếu nếu bên dưới nó có phép tách mạnh.
+
+\paragraph{Mất mát.} Bình phương: $g=F-y$, $h=1$. Pseudo-Huber
+$L=\delta^2(\sqrt{1+(r/\delta)^2}-1)$, $r=F-y$: $g=r/\sqrt{1+(r/\delta)^2}$,
+$h=(1+(r/\delta)^2)^{-3/2}$. Logistic với $y\in\{0,1\}$, $p=\sigma(F)$: $g=p-y$, $h=p(1-p)$.
+Tham số \texttt{subsample} (theo dòng), \texttt{colsample\_bytree} (theo cột cho cả cây), hệ số co
+$\eta$, và \texttt{eval\_set} cùng \texttt{predict(X, n\_trees=k)} cho dừng sớm.
+
+\paragraph{Trường hợp đặc biệt dùng để kiểm thử.} Mất mát bình phương với $\lambda=0$ cho
+$w_j^\star=$ trung bình phần dư, trùng tăng cường gradient bậc nhất của A.3; một cây với $\eta=1$,
+$\lambda=0$, $\gamma=0$ trùng CART hồi quy.
+
+% ---------------------------------------------------------------------------------------------
+\section{Kiểm chứng với thư viện chuẩn}
+\label{sec:Averify}
+
+Bộ kiểm thử \texttt{tests/} (59 test, \texttt{python -m pytest}) đối chiếu từng thành phần:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{3.2cm}p{11.3cm}}
+\toprule
+Thành phần & Đối chiếu \\
+\midrule
+CART & Trùng tìm kiếm vét cạn; trùng sklearn về phân hoạch lá, dự đoán, xác suất, đường cắt tỉa (cả
+$\alpha$ và tạp chất) và độ quan trọng; trọng số nguyên $\equiv$ nhân bản dòng. \\
+Rừng ngẫu nhiên & RMSE kiểm tra lệch sklearn $\le3\%$, \texttt{oob\_score\_} lệch $\le0{,}02$; tỷ lệ OOB
+$\approx e^{-1}$ (B.5); lấy mẫu đặc trưng làm giảm tương quan giữa các cây (B.2). \\
+AdaBoost & Ví dụ tay C.2 khớp đến 4 chữ số; cận sai số huấn luyện B.3 đúng ở mọi vòng. \\
+Tăng cường gradient & Mất mát bình phương khớp \texttt{train\_score\_} của sklearn đến $10^{-8}$;
+Huber khớp vòng đầu đến $10^{-3}$. \\
+Bậc hai & Khớp XGBoost (\texttt{tree\_method="exact"}) đến $10^{-4}$ cho bình phương, pseudo-Huber
+và logistic; công thức $w^\star$ và Gain của B.4 kiểm trực tiếp. \\
+\bottomrule
+\end{tabular}
+\caption{Tóm tắt kiểm thử đối chiếu Phần A.}
+\end{table}
+
+\input{chapters/part_a_demo}
+
+\paragraph{Các điểm lệch có chủ đích với thư viện.}
+\begin{itemize}
+\item \emph{Hòa giữa các đặc trưng.} Khi hai đặc trưng tách ra đúng cùng một nhóm mẫu (chi phí bằng nhau
+tuyệt đối), sklearn chọn theo thứ tự đặc trưng ngẫu nhiên; cài đặt của nhóm chọn đặc trưng có chỉ số nhỏ
+nhất. Chính sklearn với \texttt{random\_state} khác nhau đã lệch nhau 2–6\% dự đoán ở cây sâu, nên trên dữ
+liệu mới chỉ so được theo thống kê.
+\item \emph{Độ chính xác số.} sklearn ép $X$ về float32 và đôi khi tách cả nút thuần (tạp chất
+$\sim4\cdot10^{-16}$); XGBoost tính ở float32. Kiểm thử dùng sai số tương đối phù hợp.
+\item \emph{Entropy} dùng $\log$ tự nhiên (sklearn dùng $\log_2$): phép tách không đổi, còn tạp chất và các
+$\alpha$ cắt tỉa bằng của sklearn nhân $\log2$.
+\item \emph{Tham số $\gamma$.} XGBoost so phần trong ngoặc (chưa nhân $\frac12$) với \texttt{gamma}, nên
+\texttt{gamma} của XGBoost $=2\gamma$ trong công thức B.4. Phần D đổi tham số theo quy ước này.
+\item \emph{AdaBoost.} Cây gốc cực tiểu sai số có trọng số (AdaBoost gốc); sklearn chọn cây gốc theo Gini
+có trọng số, nên chỉ so được độ chính xác (lệch $\le3$ điểm phần trăm).
+\item \emph{Tốc độ.} Cài đặt thuần Python/NumPy chậm hơn thư viện viết bằng C/C++ (CART đầy đủ trên
+$15\,000\times30$: 1,3 giây so với 0,2 giây; rừng 100 cây trên dữ liệu Phần D chậm khoảng 40 lần).
+\end{itemize}
