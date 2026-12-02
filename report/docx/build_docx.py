@@ -44,7 +44,7 @@ def read_tex(path):
     return re.sub(r"(?<!\\)%[^\n]*", "", (REPORT / path).read_text(encoding="utf-8"))
 
 
-def source():
+def source(main="main.tex"):
     macros = {}
     for name in ("preamble.tex", "chapters/part_d_tables.tex"):
         text = read_tex(name)
@@ -61,7 +61,7 @@ def source():
         return re.sub(r"\\input\{([^}]+)\}", include, read_tex(name))
 
     pattern = re.compile(r"\\(" + "|".join(macros) + r")(?![A-Za-z0-9])")
-    text = inputs("main.tex")
+    text = inputs(main)
     while match := pattern.search(text):
         end = match.end()
         count, body = macros[match[1]]
@@ -93,11 +93,11 @@ def math_run(text, style="p"):
     return el("m:r", el("m:rPr", el("m:sty", value=style)), node)
 
 
-GREEK = dict(zip("ell Delta Omega alpha varepsilon lambda gamma sigma phi rho delta eta nu beta theta".split(),
-                 "ℓ Δ Ω α ε λ γ σ φ ρ δ η ν β θ".split()))
+GREEK = dict(zip("ell Delta Omega alpha varepsilon lambda gamma sigma phi rho delta eta nu beta theta varphi Theta".split(),
+                 "ℓ Δ Ω α ε λ γ σ φ ρ δ η ν β θ φ Θ".split()))
 SYMBOL = dict(zip(
-    "pm in le ge star to cdot approx ne propto times sim infty iff setminus equiv nabla notin partial Rightarrow".split(),
-    "± ∈ ≤ ≥ ⋆ → ⋅ ≈ ≠ ∝ × ∼ ∞ ⇔ ∖ ≡ ∇ ∉ ∂ ⇒".split(),
+    "pm in le ge star to cdot approx ne propto times sim infty iff setminus equiv nabla notin partial Rightarrow subseteq cup".split(),
+    "± ∈ ≤ ≥ ⋆ → ⋅ ≈ ≠ ∝ × ∼ ∞ ⇔ ∖ ≡ ∇ ∉ ∂ ⇒ ⊆ ∪".split(),
 ))
 SYMBOL.update({"dots": "…", "|": "‖", "{": "{", "}": "}", "%": "%"})
 
@@ -158,7 +158,7 @@ class Math:
             if cmd == "mathcal":
                 raw = raw.translate(str.maketrans("LX", "ℒ𝒳"))
             return [math_run(raw, "b" if cmd == "mathbf" else "p")]
-        if cmd in ("Pr", "min", "max", "arg", "ln", "log", "exp"):
+        if cmd in ("Pr", "min", "max", "arg", "ln", "log", "exp", "sin", "cos", "arcsin"):
             return [math_run(cmd + (" " if cmd == "arg" else ""))]
         if cmd == "left":
             begin = self.delimiter()
@@ -493,8 +493,49 @@ def display_rows(value):
     return rows
 
 
-def build():
-    text = source()
+TOPIC = ("CÂY QUYẾT ĐỊNH, BAGGING, BOOSTING", "ỨNG DỤNG ĐỊNH GIÁ CĂN HỘ", "CHUNG CƯ TẠI HÀ NỘI")
+
+
+def cover(doc, kind, group_text, advisor):
+    """Trang bìa theo mẫu của trường: tên trường, logo, loại tài liệu, đề tài, giảng viên, nhóm, sinh viên."""
+    def line(text, size, bold=True, before=0, after=0, align=Align.CENTER):
+        p = doc.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(before), Pt(after)
+        r = p.add_run(text)
+        r.bold, r.font.size = bold, Pt(size)
+        return p
+
+    line("TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI", 15, before=10)
+    line("KHOA ĐÀO TẠO QUỐC TẾ", 15)
+    line("-------------o0o-------------", 13, bold=False, before=14, after=14)
+    p = doc.add_paragraph()
+    p.alignment = Align.CENTER
+    p.add_run().add_picture(str(REPORT / "figures" / "logo_utc.png"), width=Cm(4.2))
+    line(kind[0], 19, before=12)
+    line(kind[1], 17, after=26)
+    line("ĐỀ TÀI 5", 15, after=10)
+    for i, text in enumerate(TOPIC):
+        line(text, 16, after=30 if i == len(TOPIC) - 1 else 2)
+    number = re.match(r"Nhóm (\d+):", group_text)[1]
+    members = re.findall(r"([^:,]+?) \((\d+)\)", group_text)
+    indent = Cm(1.2)
+    for text in (advisor, f"Nhóm: {number}", "Sinh viên thực hiện:"):
+        line(text, 14, bold=False, after=8, align=Align.LEFT).paragraph_format.left_indent = indent
+    table = doc.add_table(rows=len(members) + 1, cols=2)
+    table.alignment = 1
+    for k, (row, (name, sid)) in enumerate(zip(table.rows, [("Họ và tên", "Mã sinh viên"), *members])):
+        for cell, value in zip(row.cells, (name.strip(), sid)):
+            cell.width = Cm(5.5)
+            r = cell.paragraphs[0].add_run(value)
+            r.font.size, r.bold = Pt(14), k == 0
+    p = line("Hà Nội, " + date.today().strftime("%Y"), 14, bold=False, before=60)
+    p.paragraph_format.page_break_before = False
+
+
+def build(main="main.tex", out="de5_bao_cao.docx", figures=6, tables=13,
+          kind=("BÁO CÁO BÀI TẬP LỚN", "MÔN HỌC MÁY CƠ BẢN")):
+    text = source(main)
     title, _ = group(text, text.index(r"\title") + len(r"\title"))
     author, _ = group(text, text.index(r"\author") + len(r"\author"))
     body = text.split(r"\tableofcontents", 1)[1].split(r"\end{document}", 1)[0]
@@ -504,19 +545,7 @@ def build():
     configure(doc)
     doc.core_properties.title = "Đề tài 5 – Định giá căn hộ chung cư tại Hà Nội"
     doc.core_properties.author = "Lê Quang Thọ, Đặng Phương Nam"
-    p = doc.add_paragraph(style="Title")
-    p.paragraph_format.space_before = Pt(145)
-    p.alignment = Align.CENTER
-    main_title, subtitle = title.split(r"\\[4pt]", 1)
-    inline(p, main_title, refs, bold=True)
-    p = doc.add_paragraph(style="Subtitle")
-    p.alignment = Align.CENTER
-    p.paragraph_format.space_after = Pt(24)
-    inline(p, subtitle.replace(r"\large", "").strip(), refs, bold=True)
-    for run in p.runs:
-        run.font.size = Pt(17)
-    for value in (*re.split(r"\s*\\and\s*", author), date.today().strftime("%d/%m/%Y")):
-        doc.add_paragraph(value).alignment = Align.CENTER
+    cover(doc, kind, *re.split(r"\s*\\and\s*", author))
     p = doc.add_paragraph("MỤC LỤC", "Heading 1")
     p.alignment = Align.CENTER
     for level, title, anchor in headings:
@@ -604,12 +633,12 @@ def build():
             current.paragraph_format.keep_together = True
             mark(current, anchor)
 
-    dest = REPORT / "docx" / "de5_bao_cao.docx"
+    dest = REPORT / "docx" / out
     doc.save(dest)
     copy = Document(dest)
-    assert len(copy.inline_shapes) == 5 and len(copy.tables) == 12
+    assert len(copy.inline_shapes) == figures and len(copy.tables) == tables
     math_count = len(copy.element.xpath(".//m:oMath"))
-    assert math_count > 300
+    assert math_count > 100
     assert not [node.text for node in copy.element.xpath(".//w:t | .//m:t") if "\\" in (node.text or "")]
     print(f"{dest.name}: {len(headings)} headings, {len(copy.tables)} tables, "
           f"{len(copy.inline_shapes)} figures, {math_count} equations")
@@ -617,3 +646,5 @@ def build():
 
 if __name__ == "__main__":
     build()
+    build("cong_thuc.tex", "de5_cong_thuc.docx", figures=1, tables=4,
+          kind=("SỔ TAY CÔNG THỨC", "MÔN HỌC MÁY CƠ BẢN"))

@@ -1,0 +1,564 @@
+% Sổ tay công thức – Đề tài 5. Biên dịch bằng pdfLaTeX; bản Word: python report/docx/build_docx.py
+\documentclass[12pt,a4paper]{report}
+\input{preamble}
+
+\title{Sổ tay công thức – Đề tài 5\\[4pt]
+\large Cây quyết định, bagging, boosting và ứng dụng định giá căn hộ}
+\author{\nhom \and \gvhd}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =============================================================================================
+\chapter{Cách đọc và quy ước chung}
+
+Tài liệu gom mọi công thức dùng trong báo cáo, theo từng phần A, B, C, D. Mỗi công thức có ba mục:
+\textbf{Biến} (từng ký hiệu nghĩa là gì), \textbf{Tác dụng} (công thức dùng để làm gì) và \textbf{Liên hệ}
+(nó nối với công thức nào ở phần khác). Ở Phần C, mỗi bài ghi rõ công thức nào được dùng để tính đại lượng nào,
+kèm số liệu thật trong báo cáo.
+
+\section{Ký hiệu dùng xuyên suốt}
+\begin{itemize}
+\item $\{(x_i,y_i)\}_{i=1}^n$: tập dữ liệu gồm $n$ mẫu; $x_i\in\mathbb{R}^d$ là vector $d$ đặc trưng của mẫu thứ
+$i$, $y_i$ là nhãn (phân loại) hoặc giá trị cần dự đoán (hồi quy).
+\item $w_i\ge0$: trọng số của mẫu $i$ (mặc định bằng 1; bootstrap và AdaBoost thay đổi nó).
+\item $\log$: logarit tự nhiên (cơ số $e$), nên entropy tính bằng nat. Đổi sang bit: chia cho $\ln2\approx0{,}693$.
+\item $\E$, $\Pr$, $\Var$, $\Cov$: kỳ vọng, xác suất, phương sai, hiệp phương sai.
+\item $\1\{A\}$: hàm chỉ thị, bằng 1 nếu điều kiện $A$ đúng, bằng 0 nếu sai.
+\item $x^\star$: nghiệm tối ưu (giá trị làm hàm mục tiêu nhỏ nhất hoặc lớn nhất).
+\item $\pos{t}=\max\{t,0\}$: phần dương của $t$.
+\item $\sigma(z)=\frac{1}{1+e^{-z}}$: hàm sigmoid, biến điểm số thực thành xác suất trong $(0,1)$.
+\item $\|v\|$: chuẩn Euclid của vector $v$.
+\end{itemize}
+
+\section{Bản đồ liên hệ giữa các phần}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{3.3cm}p{3.6cm}p{3.6cm}p{4.2cm}}
+\toprule
+Chứng minh (B) & Thuật toán dùng nó (A) & Bài tập minh họa (C) & Ứng dụng (D) \\
+\midrule
+B.1 tính lõm của Gini, entropy & A.1 chọn phép tách CART & C.1 dựng cây PlayTennis; C.3 thiên lệch MDI & CART, rừng ngẫu nhiên trên dữ liệu căn hộ \\
+B.2 phương sai của trung bình & A.2 bagging, rừng ngẫu nhiên & C.4 sai số theo số cây & Rừng ngẫu nhiên tốt hơn CART đơn lẻ \\
+B.3 AdaBoost, cận sai số & A.3 AdaBoost & C.2 ba vòng AdaBoost bằng tay & (không dùng trực tiếp) \\
+B.4 trọng số lá, Gain & A.4 boosting bậc hai & – & XGBoost và D.4 tối ưu siêu tham số \\
+B.5 xác suất ngoài túi & A.2 sai số OOB & C.4 OOB so với CV & – \\
+\bottomrule
+\end{tabular}
+\caption{Mỗi mệnh đề ở Phần B là cơ sở của một thuật toán ở Phần A, được kiểm chứng bằng tay ở Phần C và
+dùng trên dữ liệu thật ở Phần D.}
+\end{table}
+
+% =============================================================================================
+\chapter{Phần A – Công thức của các thuật toán}
+
+\section{A.1 – Cây CART: tiêu chí tách}
+
+\paragraph{Tạp chất Gini.}
+\[
+G(t)=1-\sum_{k=1}^K p_k(t)^2
+\]
+\textbf{Biến.} $t$: một nút của cây (tập mẫu rơi vào nút đó). $K$: số lớp. $p_k(t)$: tỷ lệ (có trọng số) mẫu
+thuộc lớp $k$ trong nút $t$, $p_k(t)=\frac{1}{w_t}\sum_{i\in t,\,y_i=k}w_i$, với $w_t=\sum_{i\in t}w_i$ là tổng
+trọng số của nút.
+
+\textbf{Tác dụng.} Đo độ “lẫn lộn” của nút: $G=0$ khi nút thuần nhất (chỉ một lớp), lớn nhất khi các lớp chia
+đều ($1-\frac1K$). $G(t)$ là xác suất gán nhãn sai nếu lấy một mẫu ngẫu nhiên trong nút rồi gán nhãn ngẫu nhiên
+theo đúng tỷ lệ lớp của nút.
+
+\paragraph{Entropy.}
+\[
+H(t)=-\sum_{k=1}^K p_k(t)\log p_k(t),\qquad 0\log0=0
+\]
+\textbf{Biến.} Như Gini. \textbf{Tác dụng.} Đo lượng thông tin trung bình (nat) cần để mã hóa nhãn trong nút;
+$H=0$ khi thuần nhất, lớn nhất bằng $\log K$ khi các lớp đều nhau. \textbf{Liên hệ.} Gini và entropy có hình
+dạng gần giống nhau trên đơn hình xác suất (đều lõm, Mệnh đề B.1), nên thường chọn cùng phép tách (C.1).
+
+\paragraph{Tạp chất hồi quy (phương sai có trọng số).}
+\[
+I(t)=\frac{1}{w_t}\sum_{i\in t}w_i\left(y_i-\bar y_t\right)^2,\qquad \bar y_t=\frac{1}{w_t}\sum_{i\in t}w_iy_i
+\]
+\textbf{Biến.} $\bar y_t$: trung bình có trọng số của $y$ trong nút. \textbf{Tác dụng.} Dùng cho cây hồi quy
+(Phần D dự đoán $\log$ giá/m²). Giá trị dự đoán của lá là $c_m^\star=\bar y_{R_m}$ vì trung bình là hằng số làm
+tổng bình phương sai số nhỏ nhất.
+
+\paragraph{Độ giảm tạp chất và quy tắc chọn phép tách.}
+\[
+\Delta I(j,s)=I(t)-\frac{w_L}{w_t}I(t_L)-\frac{w_R}{w_t}I(t_R)
+\]
+\[
+(j^\star,s^\star)=\arg\max_{j,s}\Delta I(j,s),\qquad t_L=\{x\in t:x_j\le s\},\ t_R=t\setminus t_L
+\]
+\textbf{Biến.} $j$: chỉ số đặc trưng dùng để tách; $s$: ngưỡng; $t_L,t_R$: nút con trái (mẫu có $x_j\le s$) và
+phải; $w_L,w_R$: tổng trọng số hai con ($w_L+w_R=w_t$); $I$ là Gini, entropy hoặc phương sai.
+
+\textbf{Tác dụng.} Tại mỗi nút, CART thử mọi đặc trưng và mọi ngưỡng (giữa hai giá trị liên tiếp), chọn cặp
+làm tạp chất giảm nhiều nhất. Với entropy, $\Delta I$ chính là \emph{độ lợi thông tin} (IG).
+
+\textbf{Liên hệ.} B.1 chứng minh $\Delta I\ge0$ với mọi phép tách, nên tách không bao giờ làm tạp chất tăng
+trên dữ liệu huấn luyện. Đây cũng là lý do MDI bị đánh lừa ở C.3.
+
+\paragraph{Phân tích phương sai khi tách (hồi quy).}
+\[
+w_tI(t)=w_LI(t_L)+w_RI(t_R)+\frac{w_Lw_R}{w_t}\left(\bar y_L-\bar y_R\right)^2
+\]
+\textbf{Tác dụng.} Cho thấy độ giảm tạp chất hồi quy bằng $\frac{w_Lw_R}{w_t}(\bar y_L-\bar y_R)^2\ge0$: phép tách
+tốt là phép làm trung bình hai con khác nhau nhiều. Khi cài đặt, chỉ cần cực đại $\frac{S_L^2}{w_L}+\frac{S_R^2}{w_R}$
+với $S_L,S_R$ là tổng có trọng số của $y$ ở hai con.
+
+\section{A.1 – Cắt tỉa theo độ phức tạp chi phí}
+
+\[
+R_\alpha(T)=R(T)+\alpha|\tilde T|,\qquad R(t)=\frac{w_t}{w_{\text{gốc}}}I(t),\qquad R(T)=\sum_{\ell\in\tilde T}R(\ell)
+\]
+\textbf{Biến.} $T$: cây; $\tilde T$: tập lá của cây, $|\tilde T|$ là số lá; $R(t)$: tạp chất của nút $t$ nhân với tỷ
+lệ mẫu rơi vào nút; $R(T)$: tổng $R$ trên các lá (sai số huấn luyện của cây); $\alpha\ge0$: mức phạt cho mỗi lá.
+
+\textbf{Tác dụng.} Cân bằng giữa khớp dữ liệu ($R(T)$ nhỏ) và độ đơn giản (ít lá). $\alpha=0$ giữ cây đầy đủ;
+$\alpha$ càng lớn cây càng nhỏ. Đây là cách chống quá khớp của CART (tham số \texttt{ccp\_alpha}).
+
+\[
+g(t)=\frac{R(t)-R(T_t)}{|\tilde T_t|-1}
+\]
+\textbf{Biến.} $T_t$: cây con có gốc tại nút trong $t$; $R(T_t)$: tổng tạp chất các lá của nó.
+
+\textbf{Tác dụng.} $g(t)$ là “$\alpha$ hiệu dụng” của nút $t$: mức giảm sai số trên mỗi lá mà cây con mang lại.
+Khi $\alpha\ge g(t)$, thay cả cây con bằng một lá không làm $R_\alpha$ tăng. Thuật toán \emph{weakest-link} lặp
+lại: cắt nút có $g(t)$ nhỏ nhất, cập nhật $g$ của các nút tổ tiên, cho dãy $0=\alpha_0<\alpha_1<\dots$
+
+\section{A.1 – Độ quan trọng MDI}
+\[
+\mathrm{MDI}_j=\frac{\sum_{t:\,j_t=j}w_t\,\Delta I(t)}{\sum_{t}w_t\,\Delta I(t)}
+\]
+\textbf{Biến.} Tổng ở tử số chạy qua các nút $t$ tách theo đặc trưng $j$; mẫu số là tổng trên mọi nút tách.
+
+\textbf{Tác dụng.} Đo phần trăm độ giảm tạp chất (trên dữ liệu huấn luyện) do đặc trưng $j$ đóng góp. Với rừng,
+lấy trung bình qua các cây. \textbf{Liên hệ.} C.3 cho thấy MDI thiên lệch về biến nhiều giá trị.
+
+\section{A.2 – Bagging và rừng ngẫu nhiên}
+
+\[
+\hat f(x)=\frac{1}{B}\sum_{b=1}^BT_b(x)
+\]
+\textbf{Biến.} $B$: số cây; $T_b$: cây thứ $b$, huấn luyện trên một mẫu bootstrap (rút $n$ lần có hoàn lại);
+$\hat f(x)$: dự đoán của tổ hợp (hồi quy). Phân loại: lấy trung bình xác suất lớp.
+
+\textbf{Tác dụng.} Lấy trung bình nhiều cây sâu (độ chệch thấp, phương sai cao) để giảm phương sai. Rừng ngẫu
+nhiên còn chỉ xét $m<d$ đặc trưng ngẫu nhiên tại mỗi nút (\texttt{max\_features}; Phần D dùng $m\approx d/3$).
+
+\[
+c_{bi}\sim\text{Đa thức}\left(n;\frac1n,\dots,\frac1n\right)
+\]
+\textbf{Biến.} $c_{bi}$: số lần mẫu $i$ được rút vào mẫu bootstrap của cây $b$. \textbf{Tác dụng.} Cài đặt
+truyền $c_{bi}$ làm trọng số mẫu thay vì sao chép dòng; với CART hai cách cho cùng một cây.
+
+\textbf{Liên hệ.} B.2 giải thích vì sao lấy trung bình giảm phương sai và vì sao cần giảm tương quan giữa các cây.
+
+\section{A.2 – Sai số ngoài túi (OOB)}
+\[
+\hat y_i^{\mathrm{OOB}}=\frac{1}{|\mathcal{B}_i|}\sum_{b\in\mathcal{B}_i}T_b(x_i),\qquad \mathcal{B}_i=\{b:c_{bi}=0\}
+\]
+\[
+\mathrm{RMSE}_{\mathrm{OOB}}=\sqrt{\frac{1}{n}\sum_{i=1}^n\left(y_i-\hat y_i^{\mathrm{OOB}}\right)^2}
+\]
+\textbf{Biến.} $\mathcal{B}_i$: tập các cây mà mẫu $i$ \emph{không} có trong mẫu bootstrap (mẫu $i$ “ngoài túi” của
+các cây đó); $\hat y_i^{\mathrm{OOB}}$: dự đoán cho mẫu $i$ chỉ dùng các cây chưa từng thấy nó.
+
+\textbf{Tác dụng.} Ước lượng sai số tổng quát mà không cần tách tập kiểm định: mỗi mẫu đóng vai trò dữ liệu
+kiểm tra cho khoảng 37\% số cây. \textbf{Liên hệ.} Tỷ lệ 37\% đến từ B.5; C.4 so OOB với kiểm định chéo.
+
+\section{A.3 – AdaBoost}
+
+\[
+D_1(i)=\frac1n,\qquad \varepsilon_t=\sum_{i=1}^nD_t(i)\1\{h_t(x_i)\ne y_i\}
+\]
+\[
+\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t},\qquad
+D_{t+1}(i)=\frac{D_t(i)\exp\left(-\alpha_ty_ih_t(x_i)\right)}{Z_t}
+\]
+\[
+F_T(x)=\sum_{t=1}^T\alpha_th_t(x),\qquad \hat y=\operatorname{sign}F_T(x)
+\]
+\textbf{Biến.} $y_i\in\{-1,+1\}$: nhãn hai lớp. $D_t(i)$: trọng số (phân phối) của mẫu $i$ ở vòng $t$, tổng bằng 1.
+$h_t$: bộ phân loại yếu ở vòng $t$ (cây gốc một lần tách), trả về $\pm1$. $\varepsilon_t$: sai số có trọng số của
+$h_t$. $\alpha_t$: “phiếu bầu” của $h_t$ trong bộ tổng hợp. $Z_t$: hằng số chuẩn hóa để $D_{t+1}$ có tổng bằng 1.
+$F_T$: điểm số tổng hợp sau $T$ vòng.
+
+\textbf{Tác dụng.} Mỗi vòng tập trung vào các mẫu bị phân loại sai: $y_ih_t(x_i)=-1$ khi sai nên trọng số nhân
+$e^{\alpha_t}>1$; khi đúng nhân $e^{-\alpha_t}<1$. $\varepsilon_t$ càng nhỏ thì $\alpha_t$ càng lớn (bộ học tốt
+được tin nhiều hơn); $\varepsilon_t=\frac12$ cho $\alpha_t=0$.
+
+\textbf{Liên hệ.} B.3 chứng minh $\alpha_t$ là nghiệm tối ưu của mất mát mũ và cho cận sai số huấn luyện. C.2
+tính tay ba vòng.
+
+\section{A.3 – Tăng cường gradient}
+
+\[
+F_0=\arg\min_c\sum_{i=1}^nL(y_i,c),\qquad
+r_{im}=-\frac{\partial L(y_i,F)}{\partial F}\Big|_{F=F_{m-1}(x_i)}
+\]
+\[
+\gamma_{jm}=\arg\min_\gamma\sum_{x_i\in R_{jm}}L\left(y_i,F_{m-1}(x_i)+\gamma\right),\qquad
+F_m(x)=F_{m-1}(x)+\nu\sum_j\gamma_{jm}\1\{x\in R_{jm}\}
+\]
+\textbf{Biến.} $L$: hàm mất mát; $F_m$: mô hình sau $m$ vòng; $r_{im}$: giả phần dư (gradient âm) của mẫu $i$ ở
+vòng $m$; $R_{jm}$: lá thứ $j$ của cây khớp vào $r_{im}$; $\gamma_{jm}$: giá trị lá tối ưu; $\nu\in(0,1]$: hệ số co
+(tốc độ học).
+
+\textbf{Tác dụng.} Hạ gradient trong không gian hàm: mỗi cây mới đi một bước theo hướng làm mất mát giảm nhanh
+nhất. $\nu$ nhỏ làm mỗi bước ngắn, cần nhiều cây hơn nhưng khái quát tốt hơn. \texttt{subsample}$<1$ khớp mỗi
+cây trên một mẫu con, vừa nhanh vừa chính quy hóa.
+
+\paragraph{Hai hàm mất mát.}
+\[
+L=\frac12\left(y-F\right)^2\ \Rightarrow\ F_0=\bar y,\quad r=y-F
+\]
+\[
+L_\delta(r)=\frac12r^2\ \text{nếu}\ |r|\le\delta,\qquad L_\delta(r)=\delta\left(|r|-\frac\delta2\right)\ \text{nếu}\ |r|>\delta
+\]
+\textbf{Biến.} $r=y-F$: phần dư; $\delta$: ngưỡng Huber, chọn bằng phân vị mức \texttt{alpha} của $|y-F_{m-1}|$.
+
+\textbf{Tác dụng.} Bình phương phạt mạnh sai số lớn. Huber giống bình phương khi sai số nhỏ nhưng chỉ tăng
+tuyến tính khi sai số lớn, nên bền với tin rao nhập sai giá (ngoại lai). Giả phần dư của Huber là $r$ bị cắt về
+$[-\delta,\delta]$; $F_0$ là trung vị.
+
+\section{A.4 – Tăng cường bậc hai kiểu XGBoost}
+
+\[
+g_i=\frac{\partial L(y_i,F)}{\partial F}\Big|_{F_{t-1}(x_i)},\qquad
+h_i=\frac{\partial^2L(y_i,F)}{\partial F^2}\Big|_{F_{t-1}(x_i)}
+\]
+\[
+\Omega(f)=\gamma T+\frac\lambda2\sum_{j=1}^Tw_j^2,\qquad G_j=\sum_{i\in I_j}g_i,\quad H_j=\sum_{i\in I_j}h_i
+\]
+\[
+w_j^\star=-\frac{G_j}{H_j+\lambda}
+\]
+\[
+\mathrm{Gain}=\frac12\left[\frac{G_L^2}{H_L+\lambda}+\frac{G_R^2}{H_R+\lambda}-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right]-\gamma
+\]
+\textbf{Biến.} $g_i,h_i$: đạo hàm bậc một và bậc hai của mất mát theo dự đoán hiện tại. $f$: cây mới, có $T$
+lá với trọng số $w_j$. $I_j$: tập mẫu rơi vào lá $j$. $G_j,H_j$: tổng $g,h$ trong lá. $\lambda$: phạt L2 lên trọng
+số lá (co về 0). $\gamma$: phạt cho mỗi lá, cũng là độ lợi tối thiểu để một phép tách đáng giữ. $L,R$: hai con
+sau khi tách.
+
+\textbf{Tác dụng.} $w_j^\star$ cho giá trị dự đoán của mỗi lá; Gain cho biết phép tách làm mục tiêu giảm bao
+nhiêu, thay cho $\Delta I$ của CART. Phép tách chỉ hợp lệ khi $H_L,H_R\ge$ \texttt{min\_child\_weight}; sau khi
+dựng, cắt từ dưới lên các nút có Gain $<0$.
+
+\paragraph{Đạo hàm của từng mất mát.}
+\begin{itemize}
+\item Bình phương: $g=F-y$, $h=1$. Khi $\lambda=0$, $w_j^\star$ là trung bình phần dư, trùng tăng cường gradient
+bậc nhất (A.3).
+\item Pseudo-Huber $L=\delta^2\left(\sqrt{1+(r/\delta)^2}-1\right)$, $r=F-y$: $g=\frac{r}{\sqrt{1+(r/\delta)^2}}$,
+$h=\left(1+(r/\delta)^2\right)^{-3/2}$.
+\item Logistic, $y\in\{0,1\}$, $p=\sigma(F)$: $g=p-y$, $h=p(1-p)$.
+\end{itemize}
+\textbf{Liên hệ.} B.4 chứng minh hai công thức $w_j^\star$ và Gain. Phần D dùng XGBoost với \texttt{gamma} của
+thư viện bằng $2\gamma$ (thư viện bỏ hệ số $\frac12$).
+
+% =============================================================================================
+\chapter{Phần B – Các mệnh đề và vai trò của chúng}
+
+\section{B.1 – Tính lõm của Gini và entropy}
+\[
+G\left(\lambda p+(1-\lambda)q\right)-\lambda G(p)-(1-\lambda)G(q)=\lambda(1-\lambda)\|p-q\|^2
+\]
+\[
+p_k(t)=\lambda p_k(t_L)+(1-\lambda)p_k(t_R),\qquad \lambda=\frac{w_L}{w_t}
+\]
+\textbf{Biến.} $p,q\in\Delta_K$: hai vector tỷ lệ lớp (mỗi thành phần $\ge0$, tổng bằng 1); $\lambda\in(0,1)$: hệ
+số pha trộn, ở đây là tỷ lệ mẫu sang con trái.
+
+\textbf{Ý nghĩa.} Đẳng thức đầu cho thấy Gini lõm chặt (vế phải $>0$ khi $p\ne q$); entropy lõm vì
+$h(x)=-x\log x$ có $h''(x)=-1/x<0$. Đẳng thức thứ hai: tỷ lệ lớp của nút cha là trung bình có trọng số của hai
+con. Ghép lại: tạp chất của cha $\ge$ trung bình tạp chất của con, tức $\Delta I\ge0$; bằng 0 khi và chỉ khi hai
+con có cùng tỷ lệ lớp (phép tách vô ích).
+
+\textbf{Dùng ở đâu.} Bảo đảm tiêu chí tách của A.1 có nghĩa; giải thích vì sao ID ngẫu nhiên vẫn được chọn để
+tách ở C.3.
+
+\section{B.2 – Phương sai của trung bình các cây tương quan}
+\[
+\Var\left(\frac1B\sum_{b=1}^BT_b\right)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2
+\]
+\textbf{Biến.} $T_b$: dự đoán của cây $b$ tại một điểm $x$ cố định (ngẫu nhiên do mẫu bootstrap); $\sigma^2$:
+phương sai của một cây; $\rho$: hệ số tương quan giữa hai cây bất kỳ; $B$: số cây.
+
+\textbf{Ý nghĩa.} Số hạng $\frac{1-\rho}{B}\sigma^2$ giảm về 0 khi thêm cây, nhưng $\rho\sigma^2$ \emph{không giảm
+theo} $B$. Muốn rừng tốt phải giảm $\rho$: rừng ngẫu nhiên chọn ngẫu nhiên $m<d$ đặc trưng ở mỗi nút để các cây
+khác nhau hơn, đổi lại mỗi cây yếu hơn một chút ($\sigma^2$ tăng nhẹ).
+
+\textbf{Dùng ở đâu.} Giải thích A.2, đường sai số phẳng dần theo số cây ở C.4, và việc rừng ngẫu nhiên giảm RMSE
+không gian từ 0,340 (CART) xuống 0,264 ở Phần D.
+
+\section{B.3 – AdaBoost là cực tiểu từng bước mất mát mũ}
+\[
+L(F)=\sum_{i=1}^ne^{-y_iF(x_i)},\qquad
+L(F_{t-1}+\alpha h)=V\left[(1-\varepsilon)e^{-\alpha}+\varepsilon e^{\alpha}\right]
+\]
+\textbf{Biến.} $V=\sum_iv_i$ với $v_i=e^{-y_iF_{t-1}(x_i)}$: tổng trọng số chưa chuẩn hóa; $\varepsilon$: sai số có
+trọng số của $h$ theo $v_i/V$.
+
+\textbf{Ý nghĩa.} Đạo hàm theo $\alpha$ bằng 0 cho $e^{2\alpha}=\frac{1-\varepsilon}{\varepsilon}$, đúng công thức
+$\alpha_t$ của A.3; và $h$ tốt nhất là bộ có $\varepsilon$ nhỏ nhất. Vậy AdaBoost không phải mẹo heuristic mà là
+tăng cường từng bước với mất mát mũ.
+
+\paragraph{Cận sai số huấn luyện.}
+\[
+Z_t=2\sqrt{\varepsilon_t(1-\varepsilon_t)},\qquad
+\frac1n\sum_{i=1}^n\1\{\operatorname{sign}F(x_i)\ne y_i\}\le\prod_{t=1}^TZ_t\le\exp\left(-2\sum_{t=1}^T\gamma_t^2\right)
+\]
+\textbf{Biến.} $Z_t$: hằng số chuẩn hóa ở vòng $t$; $\gamma_t=\frac12-\varepsilon_t$: mức bộ học yếu tốt hơn đoán
+ngẫu nhiên.
+
+\textbf{Ý nghĩa.} Nếu mọi vòng có $\gamma_t\ge\gamma>0$ thì sai số huấn luyện $\le e^{-2T\gamma^2}$, giảm theo cấp số
+mũ. Các bước chứng minh: (1) tính $Z_t$; (2) trải công thức cập nhật được
+$\frac1n\sum_ie^{-y_iF(x_i)}=\prod_tZ_t$; (3) mất mát 0–1 $\le$ mất mát mũ; (4) dùng $1-x\le e^{-x}$. Hệ quả phụ:
+sau cập nhật, $h_t$ có sai số đúng $\frac12$ theo $D_{t+1}$, nên mẫu sai nhận tổng trọng số $\frac12$.
+
+\textbf{Dùng ở đâu.} C.2 dùng hệ quả “tổng $\frac12$” để tính nhanh $D_2,D_3$ và kiểm tra cận ở mỗi vòng.
+
+\section{B.4 – Trọng số lá và độ lợi tách bậc hai}
+\[
+\ell(y_i,\hat y_i+f_i)\approx\ell(y_i,\hat y_i)+g_if_i+\frac12h_if_i^2
+\]
+\[
+\tilde{\mathcal{L}}(w)=\sum_{j=1}^T\left[G_jw_j+\frac12(H_j+\lambda)w_j^2\right]+\gamma T,\qquad
+\tilde{\mathcal{L}}^\star=-\frac12\sum_{j=1}^T\frac{G_j^2}{H_j+\lambda}+\gamma T
+\]
+\textbf{Biến.} $\hat y_i$: dự đoán hiện tại; $f_i=f(x_i)$: đóng góp của cây mới; các biến khác như A.4.
+
+\textbf{Ý nghĩa.} Khai triển Taylor bậc hai biến bài toán thành tổng các parabol độc lập theo từng $w_j$. Cực tiểu
+của $aw+\frac b2w^2$ là $w=-\frac ab$ với giá trị $-\frac{a^2}{2b}$, cho $w_j^\star$ và $\tilde{\mathcal{L}}^\star$.
+Gain = giá trị trước khi tách trừ giá trị sau khi tách. Cần $H_j+\lambda>0$ (đúng khi mất mát lồi và $\lambda>0$).
+
+\textbf{Dùng ở đâu.} Toàn bộ A.4 và XGBoost ở Phần D.
+
+\section{B.5 – Xác suất một mẫu nằm ngoài túi}
+\[
+\Pr\left(i\notin S_b\right)=\left(1-\frac1n\right)^n\to e^{-1}\approx0{,}368
+\]
+\[
+-\frac{1}{1-1/n}\le n\log\left(1-\frac1n\right)\le-1
+\]
+\textbf{Biến.} $S_b$: tập chỉ số trong mẫu bootstrap của cây $b$; $n$: số mẫu.
+
+\textbf{Ý nghĩa.} Mỗi lần rút, mẫu $i$ không được chọn với xác suất $1-\frac1n$; $n$ lần độc lập nhân lại. Bất
+đẳng thức kẹp cho giới hạn $e^{-1}$. Số cây mà mẫu $i$ ngoài túi có phân phối nhị thức với kỳ vọng
+$B\left(1-\frac1n\right)^n\approx0{,}37B$.
+
+\textbf{Dùng ở đâu.} Giải thích A.2 (OOB) và vì sao ở C.4 OOB bi quan khi ít cây. Kiểm chứng: $n=442$ cho tỷ lệ
+thực nghiệm $0{,}3674$ so với $0{,}3675$ lý thuyết.
+
+% =============================================================================================
+\chapter{Phần C – Công thức dùng trong từng bài tập}
+
+\section{C.1 – Dựng tay cây độ sâu 2 (PlayTennis)}
+\textbf{Dữ liệu.} 14 mẫu, 9 Yes và 5 No; 4 thuộc tính Outlook, Temperature, Humidity, Wind.
+
+\textbf{Công thức dùng.} Entropy và Gini (A.1), độ lợi khi tách nhiều nhánh theo giá trị $v$ của thuộc tính $A$:
+\[
+\mathrm{IG}(S,A)=H(S)-\sum_{v}\frac{|S_v|}{|S|}H(S_v),\qquad
+\Delta G(S,A)=G(S)-\sum_{v}\frac{|S_v|}{|S|}G(S_v)
+\]
+\textbf{Biến.} $S$: tập mẫu tại nút; $S_v$: các mẫu có $A=v$; $\frac{|S_v|}{|S|}$: tỷ lệ mẫu đi vào nhánh $v$.
+
+\textbf{Tính gì.}
+\begin{enumerate}
+\item Tạp chất gốc: $H(S)=-\frac{9}{14}\log\frac{9}{14}-\frac{5}{14}\log\frac{5}{14}=0{,}652$ nat;
+$G(S)=1-\left(\frac{9}{14}\right)^2-\left(\frac{5}{14}\right)^2=0{,}459$.
+\item Độ lợi của từng thuộc tính tại gốc. Ví dụ Outlook: Sunny (2Y,3N), Overcast (4Y,0N), Rain (3Y,2N), nên
+$\mathrm{IG}=0{,}652-\left[\frac{5}{14}0{,}673+\frac{4}{14}0+\frac{5}{14}0{,}673\right]=0{,}171$ và
+$\Delta G=0{,}459-\frac{10}{14}0{,}48=0{,}116$. Outlook lớn nhất theo cả hai tiêu chí nên được chọn làm gốc.
+\item Lặp lại ở tầng hai: nhánh Sunny chọn Humidity (độ lợi $0{,}673$), nhánh Rain chọn Wind ($0{,}673$),
+Overcast là lá. Cây phân loại đúng 14/14.
+\end{enumerate}
+\textbf{Kết luận rút ra.} Gini và entropy cho cùng một cây (vì cả hai lõm, gần nhau, B.1). CART tách nhị phân cần
+sâu hơn (độ sâu 2 chỉ đạt 12/14).
+
+\section{C.2 – Ba vòng AdaBoost bằng tay}
+\textbf{Dữ liệu.} $x_i=i$ với $i=1,\dots,10$; $y=(+,+,+,-,-,-,+,+,+,-)$; bộ học yếu là cây gốc
+$h(x)=s$ nếu $x\le\theta$, ngược lại $-s$.
+
+\textbf{Công thức dùng.} $\varepsilon_t$, $\alpha_t$, $D_{t+1}$, $F$ của A.3; $Z_t$ và cận sai số của B.3.
+
+\textbf{Tính gì ở mỗi vòng.}
+\begin{enumerate}
+\item Tìm cây gốc có $\varepsilon_t$ nhỏ nhất theo $D_t$ (thử mọi ngưỡng $\theta$ và chiều $s$).
+\item Tính $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$ và $Z_t=2\sqrt{\varepsilon_t(1-\varepsilon_t)}$.
+\item Cập nhật trọng số: mẫu sai chia đều tổng $\frac12$, mẫu đúng chia đều tổng $\frac12$ (hệ quả B.3).
+\item Kiểm tra sai số huấn luyện $\le\prod_{s\le t}Z_s$.
+\end{enumerate}
+\begin{table}[H]
+\centering
+\begin{tabular}{cccccc}
+\toprule
+Vòng & Cây gốc & $\varepsilon_t$ & $\alpha_t$ & Sai số huấn luyện & Cận $\prod Z_s$ \\
+\midrule
+1 & $+1$ nếu $x\le3{,}5$ & 0,3000 & 0,4236 & 0,3 & 0,9165 \\
+2 & $+1$ nếu $x\le9{,}5$ & 0,2143 & 0,6496 & 0,3 & 0,7521 \\
+3 & $-1$ nếu $x\le6{,}5$ & 0,1818 & 0,7520 & 0,0 & 0,5802 \\
+\bottomrule
+\end{tabular}
+\caption{Kết quả ba vòng AdaBoost (khớp cài đặt đến 4 chữ số).}
+\end{table}
+Ví dụ vòng 1: 3 mẫu sai ($x=7,8,9$) nên $\varepsilon_1=0{,}3$, $\alpha_1=\frac12\log\frac{0{,}7}{0{,}3}=0{,}4236$;
+sau cập nhật mỗi mẫu sai có trọng số $\frac{0{,}5}{3}=\frac16$, mỗi mẫu đúng $\frac{0{,}5}{7}=\frac1{14}$.
+
+\textbf{Kết quả.} $F=0{,}4236h_1+0{,}6496h_2+0{,}7520h_3$ có dấu đúng ở cả 10 điểm. Ở vòng 2 sai số chưa giảm
+nhưng cận vẫn giảm: cận là chặn trên, không phải sai số thật.
+
+\section{C.3 – Độ quan trọng của biến nhiễu nhiều giá trị}
+\textbf{Dữ liệu.} 12\,141 tin căn hộ, 24 đặc trưng, thêm cột \emph{ID ngẫu nhiên} (mỗi tin một giá trị, không
+mang thông tin về giá).
+
+\textbf{Công thức dùng và tính gì.}
+\begin{itemize}
+\item \textbf{MDI} (A.1): phần độ giảm tạp chất trên dữ liệu huấn luyện của mỗi đặc trưng. Kết quả: ID đứng
+hạng 3/25 (0,083) – bị đánh lừa.
+\item \textbf{Độ quan trọng hoán vị} trên tập kiểm tra:
+\[
+\Delta\mathrm{MSE}_j=\mathrm{MSE}\left(\text{cột }j\text{ bị hoán vị}\right)-\mathrm{MSE}\left(\text{gốc}\right)
+\]
+Biến: $\mathrm{MSE}=\frac1n\sum_i(y_i-\hat y_i)^2$ trên tập kiểm tra; hoán vị cột $j$ phá liên hệ giữa $x_j$ và
+$y$. Nếu mô hình thật sự cần $x_j$ thì sai số tăng. Kết quả: ID có $\Delta\mathrm{MSE}\approx0$, hạng 25/25.
+\item \textbf{SHAP}: $\frac1n\sum_i|\phi_j(x_i)|$ (xem D.5), đo đóng góp trung bình của đặc trưng vào dự đoán. Kết
+quả: ID hạng 12/25.
+\end{itemize}
+\textbf{Kết luận rút ra.} Theo B.1 mọi phép tách đều có $\Delta I\ge0$ trên dữ liệu huấn luyện, nên một biến có
+$n$ giá trị khác nhau luôn tìm được ngưỡng “tốt” ở nút sâu; MDI cộng dồn các mức giảm quá khớp này. Phần D vì vậy
+dùng SHAP và hoán vị, không dùng MDI.
+
+\section{C.4 – Sai số OOB theo số cây so với kiểm định chéo}
+\textbf{Công thức dùng.} $\hat y_i^{\mathrm{OOB}}$ và $\mathrm{RMSE}_{\mathrm{OOB}}$ (A.2); RMSE kiểm định chéo 5 phần
+gập:
+\[
+\mathrm{RMSE}_{\mathrm{CV}}=\frac15\sum_{k=1}^5\sqrt{\frac{1}{|V_k|}\sum_{i\in V_k}\left(y_i-\hat f^{(-k)}(x_i)\right)^2}
+\]
+\textbf{Biến.} $V_k$: phần gập thứ $k$ (20\% dữ liệu); $\hat f^{(-k)}$: rừng huấn luyện trên 4 phần còn lại.
+
+\textbf{Tính gì.} Với $b=1,2,5,10,20,50,100$ cây, tính hai RMSE (trung bình $\pm$ độ lệch chuẩn qua 5 seed).
+\begin{table}[H]
+\centering
+\begin{tabular}{rcc}
+\toprule
+Số cây $b$ & RMSE OOB & RMSE CV \\
+\midrule
+1 & 0,2811 & 0,2765 \\
+5 & 0,2493 & 0,2154 \\
+20 & 0,2069 & 0,2015 \\
+100 & 0,1949 & 0,1979 \\
+\bottomrule
+\end{tabular}
+\caption{Một số dòng của bảng C.4 trong báo cáo.}
+\end{table}
+\textbf{Kết luận rút ra.} Khi ít cây, OOB bi quan vì theo B.5 mỗi mẫu chỉ ngoài túi của khoảng $0{,}37b$ cây (dự
+đoán OOB thực chất là của một rừng nhỏ hơn 3 lần). Từ $b\approx50$ hai đường gần trùng; đường phẳng dần đúng như
+B.2 dự báo (phần $\rho\sigma^2$ không giảm theo $B$).
+
+% =============================================================================================
+\chapter{Phần D – Công thức trong ứng dụng định giá căn hộ}
+
+\section{D.1–D.2 – Biến mục tiêu và xử lý dữ liệu}
+\paragraph{Biến mục tiêu.}
+\[
+y=\log\frac{P}{A},\qquad \frac{P}{A}=\frac{\text{giá tổng (triệu đồng)}}{\text{diện tích (m}^2\text{)}}
+\]
+\textbf{Biến.} $P$: giá rao (tỷ được đổi ra triệu bằng cách nhân 1000); $A$: diện tích. Tin ghi sẵn “triệu/m²”
+giữ nguyên.
+
+\textbf{Tác dụng.} Dùng thang $\log$ vì giá/m² lệch phải và sai số tương đối mới có ý nghĩa: sai $0{,}1$ trên thang
+$\log$ tương đương sai khoảng $10\%$ giá ($e^{0{,}1}-1\approx0{,}105$).
+
+\paragraph{Bỏ trùng gần đúng.} Hai tin trùng khi cùng dự án, cùng số phòng ngủ, cùng diện tích làm tròn 1 m² và
+\[
+\mathrm{round}\left(\frac{y}{0{,}01}\right)\ \text{bằng nhau},
+\]
+tức giá/m² lệch dưới khoảng 1\%. Giữ tin đăng muộn nhất.
+
+\paragraph{Khoảng cách vòng lớn (haversine).}
+\[
+d=2R\arcsin\sqrt{\sin^2\frac{\varphi_2-\varphi_1}{2}+\cos\varphi_1\cos\varphi_2\sin^2\frac{\lambda_2-\lambda_1}{2}}
+\]
+\textbf{Biến.} $(\varphi_1,\lambda_1)$, $(\varphi_2,\lambda_2)$: vĩ độ và kinh độ (radian) của căn hộ và điểm đích (Hồ
+Gươm, ga metro, công viên, trường); $R=6371$ km: bán kính Trái Đất.
+
+\textbf{Tác dụng.} Tạo 4 đặc trưng vị trí: khoảng cách tới Hồ Gươm, tới ga gần nhất, tới công viên gần nhất, số
+trường trong bán kính 1 km.
+
+\section{D.3 – Các mô hình}
+\paragraph{Hồi quy hedonic tuyến tính (Ridge).}
+\[
+\hat\beta=\arg\min_\beta\sum_{i=1}^n\left(y_i-\beta_0-\sum_{j}\beta_jx_{ij}\right)^2+\lambda\sum_j\beta_j^2
+\]
+\textbf{Biến.} $\beta_j$: mức thay đổi của $\log$ giá/m² khi đặc trưng $j$ tăng một đơn vị (đã chuẩn hóa), tức
+“giá ngầm” của thuộc tính đó; $\lambda=1$: phạt Ridge để ổn định khi có mức phân loại hiếm.
+
+\textbf{Tác dụng.} Mô hình mốc dễ diễn giải, so với các mô hình cây (A.1–A.4). Mốc thô nhất là dự đoán trung bình
+$\hat y=\bar y_{\text{huấn luyện}}$.
+
+\section{D.4 – Tối ưu siêu tham số}
+\[
+\theta^\star=\arg\min_{\theta\in\Theta}\mathrm{RMSE}_{\text{kiểm định}}(\theta)
+\]
+\textbf{Biến.} $\theta$: bộ siêu tham số XGBoost (\texttt{max\_depth}, $\eta$, \texttt{min\_child\_weight}, $\lambda$,
+\texttt{subsample}, \texttt{colsample\_bytree}, \texttt{gamma}); $\Theta$: không gian tìm kiếm; RMSE tính bằng kiểm
+định chéo 3 phần gập theo phường trên các tuần huấn luyện.
+
+\textbf{Ba cách tìm, cùng ngân sách 30 lần thử.}
+\begin{itemize}
+\item Lưới: thử mọi tổ hợp $3\times2\times5=30$ điểm.
+\item Ngẫu nhiên: rút 30 điểm; $\eta$, \texttt{min\_child\_weight}, $\lambda$ rút đều theo thang $\log$.
+\item TPE (Optuna): chia các lần thử đã có thành nhóm tốt và nhóm còn lại, ước lượng mật độ $l(\theta)$ của nhóm
+tốt và $g(\theta)$ của nhóm còn lại, rồi thử điểm làm tỷ số $\frac{l(\theta)}{g(\theta)}$ lớn nhất.
+\end{itemize}
+\textbf{Dừng sớm.} Thêm cây tới khi RMSE kiểm định không giảm trong 50 vòng liên tiếp; số cây tốt nhất là một siêu
+tham số được chọn tự động. Kết quả: ba cách chênh nhau cỡ $10^{-3}$ RMSE.
+
+\section{D.5 – Đánh giá}
+\[
+\mathrm{RMSE}=\sqrt{\frac1n\sum_{i=1}^n\left(\hat y_i-y_i\right)^2},\qquad
+\mathrm{MAPE}=\frac1n\sum_{i=1}^n\frac{\left|e^{\hat y_i}-e^{y_i}\right|}{e^{y_i}}\times100\%
+\]
+\textbf{Biến.} $y_i,\hat y_i$: $\log$ giá/m² thật và dự đoán; $e^{y_i}$: giá/m² thật (triệu đồng).
+
+\textbf{Tác dụng.} RMSE đo sai số trên thang $\log$ (xấp xỉ sai số tương đối); MAPE đo sai số phần trăm trên giá
+thật, dễ hiểu với người đọc. Hai giao thức chia dữ liệu:
+\begin{itemize}
+\item Không gian: 5 phần gập theo Phường/Xã 2025, một phường không vừa huấn luyện vừa kiểm tra (đo khả năng định
+giá ở khu vực chưa thấy). Rừng/boosting đạt RMSE khoảng 0,26 (MAPE khoảng 20\%).
+\item Thời gian: huấn luyện trên tin trước 04/03/2024, kiểm tra trên tuần cuối (đo khả năng định giá tin mới).
+Rừng ngẫu nhiên của nhóm đạt RMSE 0,1610 (MAPE 11,2\%).
+\end{itemize}
+
+\section{D.5 – Diễn giải mô hình}
+\paragraph{Giá trị SHAP.}
+\[
+\hat f(x)=\phi_0+\sum_{j=1}^d\phi_j(x)
+\]
+\[
+\phi_j(x)=\sum_{S\subseteq\{1,\dots,d\}\setminus\{j\}}\frac{|S|!\,(d-|S|-1)!}{d!}\left[f_{S\cup\{j\}}(x)-f_S(x)\right]
+\]
+\textbf{Biến.} $\phi_0$: giá trị nền (dự đoán trung bình trên tập huấn luyện); $\phi_j(x)$: đóng góp của đặc trưng
+$j$ vào dự đoán cho căn $x$; $S$: một tập con các đặc trưng không chứa $j$; $f_S(x)$: dự đoán khi chỉ biết các đặc
+trưng trong $S$; hệ số phân số là trọng số Shapley (trung bình qua mọi thứ tự thêm đặc trưng).
+
+\textbf{Tác dụng.} Chia dự đoán của từng căn thành phần đóng góp của mỗi đặc trưng, cộng lại đúng bằng dự đoán (tính
+cộng, đã kiểm bằng \texttt{assert}). Độ quan trọng toàn cục là $\frac1n\sum_i|\phi_j(x_i)|$; đứng đầu là
+Quận/Huyện (0,0758) và khoảng cách Hồ Gươm (0,0494).
+
+\paragraph{Phụ thuộc riêng phần (PDP).}
+\[
+\bar f_j(v)=\frac1n\sum_{i=1}^n\hat f\left(x_{i1},\dots,x_{ij}=v,\dots,x_{id}\right)
+\]
+\textbf{Biến.} $v$: giá trị gán cho đặc trưng $j$ (quét theo lưới phân vị 5\%–95\%); các đặc trưng khác giữ
+nguyên giá trị thật của từng mẫu.
+
+\textbf{Tác dụng.} Vẽ dự đoán trung bình thay đổi thế nào khi chỉ đổi một đặc trưng. Báo cáo vẽ $e^{\bar f_j(v)}$
+(triệu đồng/m²): giá/m² giữ quanh 47 triệu trong 3,4–7 km từ Hồ Gươm rồi giảm xuống 41–43 triệu ở 8–12 km. Hạn
+chế: PDP giả định đặc trưng $j$ độc lập với các đặc trưng khác (khoảng cách Hồ Gươm tương quan mạnh với quận).
+
+\end{document}
