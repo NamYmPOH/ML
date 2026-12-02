@@ -20,8 +20,15 @@ ngày đăng, nên vẫn dựng được tập kiểm tra theo thời gian. Kho 
 học tập, không phát hành lại; \texttt{scripts/fetch\_tn8203.py} tải lại đúng commit đã dùng. Mẫu
 \texttt{data/manual/listings.csv} cho phép bổ sung tin nhập tay (có thời điểm và nguồn); bộ nạp tự gộp.
 
+Bộ dữ liệu không ghi thời điểm thu thập từng tin (chỉ biết là sau ngày đăng cuối, 11/03/2024), nên nhóm dùng
+ngày đăng làm trục thời gian. Tin nhập tay ghi rõ thời điểm thu thập ở cột \texttt{crawled\_at}.
+
+\paragraph{Chuẩn hóa đơn vị giá và tin ``thỏa thuận''.} \dPricesText{} Tin thỏa thuận thiếu biến mục tiêu nên
+bị loại khỏi huấn luyện và đánh giá. Tỷ lệ này khác nhau giữa các quận, nên mẫu có giá có thể hơi lệch;
+mô hình vẫn dự đoán được giá cho các tin này nhưng không có giá thật để kiểm tra.
+
 \paragraph{Làm sạch.} Lọc diện tích 15–500 m² và giá/m² ngoài phân vị 0,5\%–99,5\% (tin nhập sai đơn vị,
-ví dụ giá tổng ghi vào ô giá/m²) còn 12\,141 tin. Tin giá ``thỏa thuận'' nằm ở tệp riêng và không dùng.
+ví dụ giá tổng ghi vào ô giá/m²) còn 12\,141 tin.
 Bỏ trùng gần đúng: hai tin cùng dự án, cùng số phòng ngủ, diện tích làm tròn tới 1 m² và
 $\log(\text{giá}/\text{m}^2)$ làm tròn tới $0{,}01$ (giá lệch dưới khoảng 1\%) được coi là một căn đăng lại; giữ
 tin đăng muộn nhất. Bước này bỏ 2\,499 tin (20,6\%), còn \nD{} tin. Bỏ trùng \emph{trước} khi chia là cần
@@ -54,8 +61,8 @@ $\to$ tên dự án $\to$ phường $\to$ tâm quận; kết quả cách tâm qu
 khác).
 
 \paragraph{Đặc trưng từ OpenStreetMap.} Tải một lần qua Overpass (ODbL~\cite{osm}): ga đường sắt đô thị,
-trường học, công viên trong khung bao Hà Nội. OSM gắn cùng thẻ cho cả ga đang quy hoạch, nên chỉ giữ 20 ga
-của tuyến 2A (vận hành từ 11/2021) và 8 ga trên cao của tuyến 3 (mở 08/2024, đã hoàn thiện lúc tin được
+trường học, công viên trong khung bao Hà Nội. OSM gắn cùng thẻ cho cả ga đang quy hoạch, nên chỉ giữ 20 ga:
+12 ga của tuyến 2A (vận hành từ 11/2021) và 8 ga trên cao của tuyến 3 (mở 08/2024, đã hoàn thiện lúc tin được
 đăng). Bốn đặc trưng tính bằng khoảng cách vòng lớn (haversine): khoảng cách tới Hồ Gươm, tới ga gần nhất,
 tới công viên gần nhất, và số trường trong bán kính 1 km.
 

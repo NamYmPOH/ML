@@ -1,0 +1,27 @@
+{
+ "n_raw_unique": 14965,
+ "units": {
+  "triệu/m²": 886,
+  "tỷ": 11099,
+  "thỏa thuận": 2679,
+  "triệu": 301
+ },
+ "n_parsed": 12286,
+ "n_thoathuan": 2679,
+ "thoathuan_rate": 0.179,
+ "thoathuan_rate_by_district_top8": {
+  "Nam Từ Liêm": 0.151,
+  "Cầu Giấy": 0.192,
+  "Hà Đông": 0.279,
+  "Thanh Xuân": 0.106,
+  "Hoàng Mai": 0.168,
+  "Long Biên": 0.133,
+  "Bắc Từ Liêm": 0.211,
+  "Gia Lâm": 0.117
+ },
+ "n_thoathuan_file": 2679,
+ "n_compared": 12274,
+ "agree_within_1pct": 12272,
+ "agree_rate": 0.9998,
+ "n_implausible_unit_price": 2
+}

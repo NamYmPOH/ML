@@ -29,3 +29,14 @@ def test_near_duplicates_keeps_latest_and_ignores_missing_project():
     })
     dup = near_duplicates(df)
     assert dup.tolist() == [True, False, False, False, False, False]
+
+
+def test_parse_price_units():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from d2_prices import parse_price
+    assert parse_price("2,65 tỷ", "82 m²") == ("tỷ", 2650 / 82)
+    assert parse_price("660 triệu", "56 m²") == ("triệu", 660 / 56)
+    assert parse_price("35 triệu/m²", "128 m²") == ("triệu/m²", 35.0)
+    assert parse_price("1.250 triệu", "50 m²") == ("triệu", 25.0)          # dấu chấm phân cách hàng nghìn
+    assert parse_price("Thỏa thuận", "71 m²") == ("thỏa thuận", None)
+    assert parse_price("3 tỷ", "") == ("tỷ", None)                            # thiếu diện tích

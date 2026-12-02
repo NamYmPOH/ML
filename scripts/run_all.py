@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 STEPS = [
     ["scripts/fetch_tn8203.py"],     # bỏ qua nếu đã có dữ liệu
+    ["scripts/d2_prices.py"],
     ["scripts/d2_enrich.py"],
     ["scripts/part_c.py"],
     ["scripts/part_d_baseline.py"],

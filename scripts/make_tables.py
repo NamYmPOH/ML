@@ -27,6 +27,17 @@ def esc(s):
     return s.replace("%", "\\%").replace("_", "\\_").replace("&", "\\&")
 
 
+def prices_text(pr):
+    u = pr["units"]
+    return (f"Trong {fmt_int(pr['n_raw_unique'])} tin thô (khác mã tin), ô giá có ba đơn vị: giá tổng theo tỷ "
+            f"({fmt_int(u['tỷ'])} tin) hoặc theo triệu ({fmt_int(u['triệu'])} tin), và đơn giá triệu/m² "
+            f"({fmt_int(u['triệu/m²'])} tin); {fmt_int(pr['n_thoathuan'])} tin ({num(pr['thoathuan_rate'] * 100, 1)}\\%) "
+            f"ghi ``thỏa thuận''. Nhóm tự quy đổi mọi tin về triệu đồng/m² (giá tổng chia diện tích, "
+            f"\\texttt{{scripts/d2\\_prices.py}}) rồi đối chiếu với tệp đã xử lý của tác giả: "
+            f"{fmt_int(pr['agree_within_1pct'])}/{fmt_int(pr['n_compared'])} tin "
+            f"({num(pr['agree_rate'] * 100, 2)}\\%) khớp trong 1\\%.")
+
+
 def d2_text(d2):
     lv = d2["geocode_level"]
     n = d2["n_listings"]
@@ -50,6 +61,8 @@ def main():
 
     L.append("% Tự sinh bởi scripts/make_tables.py – không sửa tay.")
     L.append(f"\\newcommand{{\\dTwoText}}{{{d2_text(d2)}}}")
+    pr = json.loads((R / "d2_prices.json").read_text(encoding="utf-8"))
+    L.append(f"\\newcommand{{\\dPricesText}}{{{prices_text(pr)}}}")
     L.append(f"\\newcommand{{\\nD}}{{{pd_['n']:,}}}".replace(",", "."))
     L.append(f"\\newcommand{{\\nTestD}}{{{pd_['n_test_temporal']:,}}}".replace(",", "."))
     L.append(f"\\newcommand{{\\nGroupsD}}{{{pd_['n_groups']}}}")

@@ -14,7 +14,10 @@ Theo khung "Datasheets for Datasets" (Gebru và cộng sự, 2021), rút gọn.
 - **Biến mục tiêu:** `log(Mức giá)`, giá tính bằng triệu đồng/m², log là logarit tự nhiên.
 - **Đặc trưng (28):** diện tích, số phòng ngủ, số toilet, tầng (thấp/trung/cao), nội thành; 7 biến phân loại mã hóa số nguyên theo tần suất (quận/huyện, pháp lý, nội thất, loại hình, loại tin, hướng nhà, hướng ban công); 12 cờ nhị phân trích từ tin (gần trường, chợ, bệnh viện, công viên, bể bơi, gym, chỗ đỗ ô tô, thoáng, hiện đại, bán gấp, lô góc, hỗ trợ vay); 4 đặc trưng không gian từ OSM (khoảng cách tới Hồ Gươm, ga đường sắt đô thị, công viên gần nhất; số trường trong 1 km).
 - **Nhóm không gian:** Phường/Xã 2025 (sau Nghị quyết 1656/NQ-UBTVQH15).
-- **Tin giá "thỏa thuận"** nằm ở tệp riêng `eng_chungcu_thoathuan.csv`, không dùng để huấn luyện.
+- **Đơn vị giá:** ô giá thô có "x tỷ" / "x triệu" (giá tổng) và "x triệu/m²"; `scripts/d2_prices.py` tự quy đổi về triệu đồng/m² và đối chiếu với tệp đã xử lý (khớp 99,98% trong 1%, xem `results/d2_prices.json`).
+- **Tin giá "thỏa thuận"** (2.679 tin, 17,9% tin thô; tỷ lệ khác nhau theo quận, ví dụ Hà Đông 27,9%, Thanh Xuân 10,6%) nằm ở tệp riêng `eng_chungcu_thoathuan.csv`. Các tin này không có biến mục tiêu nên không dùng để huấn luyện hay đánh giá.
+- **Thời điểm thu thập:** bộ gốc không ghi thời điểm cho từng tin; nhóm dùng ngày đăng làm trục thời gian. Tin nhập tay có cột `crawled_at`.
+- **Bỏ trùng giữa các nguồn:** chỉ có một nguồn (batdongsan.com.vn), nên chỉ bỏ trùng gần đúng trong cùng nguồn. Khóa bỏ trùng không dùng mã tin, nên vẫn áp dụng được khi gộp thêm nguồn khác hoặc tin nhập tay.
 - **Dữ liệu cá nhân:** tệp thô có tên người đăng; nhóm **không** dùng cột này, cũng không dùng mô tả tự do. Mã tin chỉ là khóa nối.
 
 ## 3. Quá trình thu thập
