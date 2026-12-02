@@ -1,11 +1,14 @@
-"""Convert the report's LaTeX subset to Word, using editable OMML for math."""
+"""Convert the report's LaTeX subset to Word, using editable OMML for math.
+
+Số trang trong mục lục là trường PAGEREF: sau khi chạy, mở file trong Word, Ctrl+A rồi F9 để cập nhật.
+"""
 from datetime import date
 from pathlib import Path
 import re
 
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
-from docx.enum.text import WD_ALIGN_PARAGRAPH as Align
+from docx.enum.text import WD_ALIGN_PARAGRAPH as Align, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as Rel
@@ -228,6 +231,30 @@ def link(paragraph, text, *, target=None, anchor=None):
     label.text = text
     node.append(el("w:r", el("w:rPr", el("w:color", value="164F73")), label))
     paragraph._p.append(node)
+
+
+def toc_entry(paragraph, title, anchor, level):
+    """Dòng mục lục: tiêu đề (liên kết) + tab chấm + số trang (trường PAGEREF, Word cập nhật)."""
+    def run(*children):
+        props = el("w:rPr", *([el("w:b")] if level == 1 else []))
+        return el("w:r", props, *children)
+    def fld(kind):
+        node = el("w:fldChar")
+        node.set(qn("w:fldCharType"), kind)
+        return node
+    text = el("w:t")
+    text.text = title
+    node = el("w:hyperlink", run(text))
+    node.set(qn("w:anchor"), anchor)
+    paragraph._p.append(node)
+    paragraph._p.append(run(el("w:tab")))
+    instr = el("w:instrText")
+    instr.text = f" PAGEREF {anchor} \\h "
+    instr.set(qn("xml:space"), "preserve")
+    number = el("w:t")
+    number.text = "?"
+    for child in (fld("begin"), instr, fld("separate"), number, fld("end")):
+        paragraph._p.append(run(child))
 
 
 def inline(paragraph, text, refs, *, bold=False, italic=False, mono=False):
@@ -488,12 +515,16 @@ def build():
     inline(p, subtitle.replace(r"\large", "").strip(), refs, bold=True)
     for run in p.runs:
         run.font.size = Pt(17)
-    for value in (author, date.today().strftime("%d/%m/%Y")):
+    for value in (*re.split(r"\s*\\and\s*", author), date.today().strftime("%d/%m/%Y")):
         doc.add_paragraph(value).alignment = Align.CENTER
-    doc.add_paragraph("Mục lục", "Heading 1")
+    p = doc.add_paragraph("MỤC LỤC", "Heading 1")
+    p.alignment = Align.CENTER
     for level, title, anchor in headings:
+        if title == "Mục lục":
+            continue
         p = doc.add_paragraph(style="Mục lục chương" if level == 1 else "Mục lục mục")
-        link(p, title, anchor=anchor)
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(16), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        toc_entry(p, title.replace(". ", ": ", 1) if level == 1 else title, anchor, level)
     current = None
     pending = None
     for i, (kind, value) in enumerate(content):
