@@ -407,7 +407,8 @@ def tabular(doc, body, refs):
     table = doc.add_table(rows=len(rows), cols=len(columns))
     table.style = "Light Shading Accent 1" if len(columns) > 1 else "Normal Table"
     table.autofit = False
-    unit = ([1] if len(columns) == 1 else [0.23, 0.77] if widths.startswith("p") else
+    cm = [float(w) for w in re.findall(r"p\{([\d.]+)cm\}", widths)]
+    unit = ([1] if len(columns) == 1 else [w / sum(cm) for w in cm] if len(cm) == len(columns) else
             [0.36] + [0.64 / (len(columns) - 1)] * (len(columns) - 1) if columns[0] == "l"
             else [0.09, 0.25, 0.115, 0.115, 0.18, 0.25] if len(columns) == 6
             else [1 / len(columns)] * len(columns))
@@ -648,3 +649,5 @@ if __name__ == "__main__":
     build()
     build("cong_thuc.tex", "de5_cong_thuc.docx", figures=1, tables=4,
           kind=("SỔ TAY CÔNG THỨC", "MÔN HỌC MÁY CƠ BẢN"))
+    build("luong_xu_ly.tex", "de5_luong_xu_ly.docx", figures=1, tables=2,
+          kind=("LUỒNG XỬ LÝ THUẬT TOÁN", "MÔN HỌC MÁY CƠ BẢN"))

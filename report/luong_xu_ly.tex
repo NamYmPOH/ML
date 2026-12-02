@@ -1,0 +1,448 @@
+% Luồng xử lý thuật toán, chứng minh và bài tập – Đề tài 5. Biên dịch bằng pdfLaTeX; bản Word: python report/docx/build_docx.py
+\documentclass[12pt,a4paper]{report}
+\input{preamble}
+
+\title{Luồng xử lý các thuật toán – Đề tài 5\\[4pt]
+\large Cây quyết định, bagging, boosting: thuật toán, chứng minh và bài tập}
+\author{\nhom \and \gvhd}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =============================================================================================
+\chapter{Tổng quan}
+
+Tài liệu trình bày các thuật toán lớn của đề tài theo cùng một khuôn: \textbf{ý tưởng}, \textbf{đầu vào},
+\textbf{đầu ra}, \textbf{luồng xử lý} từng bước, \textbf{ưu điểm}, \textbf{nhược điểm} và \textbf{vị trí trong đồ án}
+(tệp mã nguồn, phần báo cáo dùng nó). Sau đó, mỗi chứng minh ở Phần B và mỗi bài tập ở Phần C cũng được trình bày
+theo khuôn đầu vào – luồng – đầu ra. Công thức chi tiết của từng bước nằm trong \emph{Sổ tay công thức}.
+
+\section{Quan hệ giữa các thuật toán}
+\begin{itemize}
+\item \textbf{Cây quyết định (CART)} là khối xây dựng cơ bản. Mọi phương pháp còn lại đều ghép nhiều cây.
+\item \textbf{Bagging} và \textbf{rừng ngẫu nhiên} ghép cây \emph{song song}: các cây độc lập, mỗi cây học trên một mẫu
+bootstrap, kết quả lấy trung bình. Mục tiêu: giảm \emph{phương sai}.
+\item \textbf{Boosting} (AdaBoost, tăng cường gradient, XGBoost) ghép cây \emph{tuần tự}: cây sau sửa lỗi của các cây
+trước. Mục tiêu: giảm \emph{độ chệch}.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{2.6cm}p{2.6cm}p{2.9cm}p{3.0cm}p{3.4cm}}
+\toprule
+Thuật toán & Cách ghép cây & Cây thành phần & Giảm chủ yếu & Tham số quan trọng \\
+\midrule
+CART & Một cây & Sâu, có cắt tỉa & – & \texttt{max\_depth}, \texttt{min\_samples\_leaf}, \texttt{ccp\_alpha} \\
+Bagging & Song song, trung bình & Sâu, không cắt tỉa & Phương sai & Số cây $B$ \\
+Rừng ngẫu nhiên & Song song, trung bình & Sâu, chọn $m$ đặc trưng mỗi nút & Phương sai (giảm tương quan) & $B$, \texttt{max\_features} \\
+AdaBoost & Tuần tự, bỏ phiếu có trọng số & Cây gốc (1 lần tách) & Độ chệch & Số vòng $T$ \\
+Tăng cường gradient & Tuần tự, cộng dồn & Nông & Độ chệch & Số cây, $\nu$, độ sâu \\
+XGBoost & Tuần tự, cộng dồn bậc hai & Nông, có phạt & Độ chệch & $\eta$, $\lambda$, $\gamma$, độ sâu, dừng sớm \\
+\bottomrule
+\end{tabular}
+\caption{So sánh nhanh các thuật toán.}
+\end{table}
+
+% =============================================================================================
+\chapter{Các thuật toán lớn}
+
+\section{Cây quyết định CART (A.1)}
+
+\paragraph{Ý tưởng.} Chia không gian đặc trưng thành các hình hộp bằng các câu hỏi dạng “$x_j\le s$?”, mỗi lá dự
+đoán một hằng số. Cây được dựng tham lam từ gốc: ở mỗi nút chọn câu hỏi làm tạp chất giảm nhiều nhất.
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+\item Ma trận đặc trưng $X$ kích thước $n\times d$ (số thực; biến phân loại mã hóa thành số nguyên).
+\item Vector nhãn $y$: lớp (phân loại) hoặc số thực (hồi quy); trọng số mẫu $w$ (tùy chọn).
+\item Siêu tham số: tiêu chí (Gini, entropy, sai số bình phương), \texttt{max\_depth}, \texttt{min\_samples\_split},
+\texttt{min\_samples\_leaf}, \texttt{max\_features}, \texttt{ccp\_alpha}.
+\end{itemize}
+
+\paragraph{Đầu ra.} Một cây nhị phân: mỗi nút trong lưu (đặc trưng $j$, ngưỡng $s$); mỗi lá lưu giá trị dự đoán
+(trung bình $y$ hoặc phân phối lớp). Kèm theo: dự đoán cho mẫu mới, độ quan trọng MDI, đường cắt tỉa.
+
+\paragraph{Luồng xử lý.}
+\begin{enumerate}
+\item Đặt toàn bộ mẫu vào nút gốc.
+\item Kiểm tra điều kiện dừng: đạt độ sâu tối đa, nút quá ít mẫu, hoặc nút thuần nhất. Nếu dừng, biến nút thành lá
+và gán giá trị dự đoán.
+\item Với mỗi đặc trưng $j$ (hoặc một tập con ngẫu nhiên nếu có \texttt{max\_features}): sắp xếp mẫu theo $x_j$, quét
+từ trái sang phải, dùng tổng tích lũy để tính tạp chất của hai con tại mọi ngưỡng trong $O(n)$.
+\item Chọn cặp $(j^\star,s^\star)$ có độ giảm tạp chất $\Delta I$ lớn nhất; ngưỡng là trung điểm giữa hai giá trị liên
+tiếp.
+\item Chia nút thành con trái ($x_j\le s^\star$) và con phải; lặp lại từ bước 2 cho từng con.
+\item (Tùy chọn) Cắt tỉa: tính $g(t)$ cho mọi nút trong, lần lượt cắt nút có $g(t)$ nhỏ nhất cho tới khi
+$\min_tg(t)>\alpha$.
+\item Dự đoán: đưa mẫu mới đi từ gốc theo các câu hỏi tới lá, trả về giá trị của lá.
+\end{enumerate}
+
+\paragraph{Ưu điểm.}
+\begin{itemize}
+\item Dễ hiểu, dễ giải thích: mỗi dự đoán là một chuỗi câu hỏi có/không.
+\item Không cần chuẩn hóa đặc trưng; bất biến với biến đổi đơn điệu của từng đặc trưng.
+\item Tự bắt được tương tác và quan hệ phi tuyến giữa các đặc trưng.
+\item Huấn luyện nhanh ($O(d\,n\log n)$ mỗi nút), dự đoán rất nhanh.
+\end{itemize}
+
+\paragraph{Nhược điểm.}
+\begin{itemize}
+\item Phương sai cao: dữ liệu thay đổi một chút có thể cho cây khác hẳn; dễ quá khớp khi cây sâu.
+\item Hàm dự đoán dạng bậc thang, không trơn, không ngoại suy ra ngoài miền dữ liệu.
+\item Tham lam nên không bảo đảm cây tối ưu toàn cục.
+\item MDI thiên lệch về đặc trưng có nhiều giá trị (C.3).
+\end{itemize}
+
+\paragraph{Trong đồ án.} \texttt{src/trees/} (lớp \texttt{DecisionTreeClassifier}, \texttt{DecisionTreeRegressor}).
+Phần D: CART đơn lẻ đạt RMSE thời gian 0,2068 nhưng RMSE không gian 0,3396, kém cả mốc trung bình – minh họa phương
+sai cao.
+
+% ---------------------------------------------------------------------------------------------
+\section{Bagging và rừng ngẫu nhiên (A.2)}
+
+\paragraph{Ý tưởng.} Huấn luyện nhiều cây sâu trên các mẫu bootstrap khác nhau rồi lấy trung bình. Rừng ngẫu nhiên
+thêm một nguồn ngẫu nhiên: mỗi nút chỉ xét $m<d$ đặc trưng chọn ngẫu nhiên, để các cây ít giống nhau hơn.
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+\item Dữ liệu $X$, $y$ như CART.
+\item Số cây $B$ (Phần D dùng 100); \texttt{max\_features} $m$ (bagging: $m=d$; rừng: $m\approx d/3$ cho hồi quy);
+siêu tham số của cây (\texttt{min\_samples\_leaf}); \texttt{oob\_score}; \texttt{random\_state}.
+\end{itemize}
+
+\paragraph{Đầu ra.} Tập $B$ cây; dự đoán trung bình $\hat f(x)=\frac1B\sum_bT_b(x)$; sai số ngoài túi (OOB) và đường
+OOB theo số cây; độ quan trọng đặc trưng.
+
+\paragraph{Luồng xử lý.}
+\begin{enumerate}
+\item Với $b=1,\dots,B$: rút $n$ chỉ số có hoàn lại, đếm số lần mỗi mẫu được rút ($c_{bi}$), dùng $c_{bi}$ làm trọng số
+mẫu.
+\item Huấn luyện cây sâu $T_b$ trên trọng số đó; ở mỗi nút chỉ xét $m$ đặc trưng ngẫu nhiên.
+\item Ghi nhận các mẫu ngoài túi của cây $b$ ($c_{bi}=0$) và cộng dự đoán của $T_b$ cho các mẫu đó vào bộ đệm OOB.
+\item Sau mỗi cây, tính sai số OOB tích lũy (dùng để vẽ đường OOB theo số cây).
+\item Dự đoán: trung bình dự đoán của $B$ cây (hồi quy) hoặc trung bình xác suất lớp (phân loại).
+\end{enumerate}
+
+\paragraph{Ưu điểm.}
+\begin{itemize}
+\item Giảm mạnh phương sai so với một cây; ít quá khớp khi thêm cây (sai số không tăng theo $B$).
+\item Ít siêu tham số, mặc định thường đã tốt; ít cần tinh chỉnh.
+\item Có sẵn ước lượng sai số OOB, không cần tách tập kiểm định.
+\item Các cây độc lập nên huấn luyện song song được.
+\end{itemize}
+
+\paragraph{Nhược điểm.}
+\begin{itemize}
+\item Mất tính dễ giải thích của một cây; mô hình lớn, dự đoán chậm hơn.
+\item Không giảm được độ chệch: nếu từng cây chệch thì trung bình vẫn chệch.
+\item Phần phương sai $\rho\sigma^2$ không giảm khi thêm cây (B.2).
+\item OOB là ước lượng chia ngẫu nhiên, lạc quan khi dữ liệu có cấu trúc nhóm (không gian, thời gian).
+\end{itemize}
+
+\paragraph{Trong đồ án.} \texttt{src/trees/} (\texttt{BaggingRegressor}, \texttt{RandomForestRegressor},
+\texttt{RandomForestClassifier}). Phần D: rừng ngẫu nhiên của nhóm tốt nhất theo thời gian (RMSE 0,1610, MAPE 11,2\%)
+và giảm RMSE không gian của CART từ 0,340 xuống 0,264.
+
+% ---------------------------------------------------------------------------------------------
+\section{AdaBoost (A.3)}
+
+\paragraph{Ý tưởng.} Lần lượt huấn luyện các bộ phân loại yếu (cây gốc). Sau mỗi vòng, tăng trọng số các mẫu bị phân
+loại sai để vòng sau tập trung vào chúng. Kết quả là bỏ phiếu có trọng số của các bộ yếu.
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+\item Dữ liệu $X$ và nhãn hai lớp $y\in\{-1,+1\}$.
+\item Số vòng $T$; bộ học yếu là cây gốc (một lần tách).
+\end{itemize}
+
+\paragraph{Đầu ra.} Danh sách $(h_t,\alpha_t)$ với $t=1,\dots,T$; bộ phân loại $\operatorname{sign}F_T(x)$,
+$F_T=\sum_t\alpha_th_t$; lịch sử $\varepsilon_t$, $D_t$ và cận sai số huấn luyện.
+
+\paragraph{Luồng xử lý.}
+\begin{enumerate}
+\item Khởi tạo trọng số đều $D_1(i)=\frac1n$.
+\item Với $t=1,\dots,T$:
+\item –Tìm cây gốc $h_t$ có sai số có trọng số $\varepsilon_t$ nhỏ nhất (vét cạn mọi đặc trưng, ngưỡng, chiều).
+\item –Tính hệ số $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$.
+\item –Cập nhật trọng số: nhân $e^{\alpha_t}$ cho mẫu sai, $e^{-\alpha_t}$ cho mẫu đúng, rồi chuẩn hóa (chia $Z_t$).
+\item Dự đoán: tính $F_T(x)=\sum_t\alpha_th_t(x)$, trả về dấu của nó.
+\end{enumerate}
+
+\paragraph{Ưu điểm.}
+\begin{itemize}
+\item Đơn giản, gần như không có siêu tham số ngoài $T$.
+\item Biến các bộ học rất yếu (chỉ hơn đoán ngẫu nhiên) thành bộ phân loại mạnh; sai số huấn luyện giảm theo cấp số
+mũ (B.3).
+\item Có cơ sở lý thuyết rõ: là cực tiểu từng bước mất mát mũ.
+\end{itemize}
+
+\paragraph{Nhược điểm.}
+\begin{itemize}
+\item Nhạy với nhiễu nhãn và ngoại lai: mất mát mũ phạt rất nặng các mẫu sai, nên mẫu nhiễu bị dồn trọng số.
+\item Tuần tự, không song song hóa được giữa các vòng.
+\item Bản gốc chỉ cho phân loại hai lớp; hồi quy cần biến thể khác.
+\end{itemize}
+
+\paragraph{Trong đồ án.} \texttt{src/trees/} (\texttt{AdaBoostClassifier}). Dùng ở C.2 (ba vòng bằng tay) và kiểm
+chứng B.3; không dùng ở Phần D vì Phần D là bài toán hồi quy.
+
+% ---------------------------------------------------------------------------------------------
+\section{Tăng cường gradient (A.3)}
+
+\paragraph{Ý tưởng.} Xem việc học như hạ gradient trong không gian hàm: mỗi cây mới khớp vào gradient âm của mất mát
+(giả phần dư) rồi được cộng vào mô hình với một bước nhỏ $\nu$.
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+\item Dữ liệu $X$, $y$ (hồi quy).
+\item Hàm mất mát (bình phương hoặc Huber với tham số \texttt{alpha}); số cây $M$; hệ số co $\nu$; độ sâu cây;
+\texttt{subsample}.
+\end{itemize}
+
+\paragraph{Đầu ra.} Mô hình cộng dồn $F_M(x)=F_0+\nu\sum_m f_m(x)$; dự đoán từng giai đoạn (\texttt{staged\_predict})
+để chọn số cây.
+
+\paragraph{Luồng xử lý.}
+\begin{enumerate}
+\item Khởi tạo $F_0$ bằng hằng số tối ưu (trung bình với bình phương, trung vị với Huber).
+\item Với $m=1,\dots,M$:
+\item –Tính giả phần dư $r_{im}=-\partial L/\partial F$ tại $F_{m-1}(x_i)$ (bình phương: $y-F$; Huber: phần dư bị
+cắt về $[-\delta,\delta]$).
+\item –(Tùy chọn) Rút mẫu con không hoàn lại theo \texttt{subsample}.
+\item –Khớp một cây hồi quy nông vào $r_{im}$ để có các lá $R_{jm}$.
+\item –Tính lại giá trị mỗi lá $\gamma_{jm}$ cực tiểu mất mát thật trong lá.
+\item –Cập nhật $F_m=F_{m-1}+\nu\sum_j\gamma_{jm}\1\{x\in R_{jm}\}$.
+\item Chọn số cây tốt nhất trên tập kiểm định (dừng sớm), trả về mô hình.
+\end{enumerate}
+
+\paragraph{Ưu điểm.}
+\begin{itemize}
+\item Thường chính xác nhất trên dữ liệu bảng; giảm cả độ chệch.
+\item Linh hoạt: dùng được mọi mất mát khả vi (Huber bền với ngoại lai).
+\item Kiểm soát quá khớp bằng $\nu$, độ sâu, mẫu con và dừng sớm.
+\end{itemize}
+
+\paragraph{Nhược điểm.}
+\begin{itemize}
+\item Nhiều siêu tham số tương tác nhau, cần tinh chỉnh.
+\item Tuần tự nên chậm hơn rừng; dễ quá khớp nếu quá nhiều cây mà không dừng sớm.
+\item Khó giải thích hơn một cây.
+\end{itemize}
+
+\paragraph{Trong đồ án.} \texttt{src/trees/} (\texttt{GradientBoostingRegressor}). Khớp \texttt{train\_score\_} của
+scikit-learn đến $10^{-8}$ với mất mát bình phương.
+
+% ---------------------------------------------------------------------------------------------
+\section{Tăng cường bậc hai kiểu XGBoost (A.4)}
+
+\paragraph{Ý tưởng.} Như tăng cường gradient nhưng dùng cả đạo hàm bậc hai $h_i$ (xấp xỉ Taylor bậc hai) và thêm phạt
+độ phức tạp $\Omega(f)=\gamma T+\frac\lambda2\sum_jw_j^2$. Nhờ đó có công thức đóng cho trọng số lá và độ lợi tách.
+
+\paragraph{Đầu vào.}
+\begin{itemize}
+\item Dữ liệu $X$, $y$; mất mát (bình phương, pseudo-Huber, logistic).
+\item Siêu tham số: số cây, $\eta$ (tốc độ học), \texttt{max\_depth}, $\lambda$, $\gamma$, \texttt{min\_child\_weight},
+\texttt{subsample}, \texttt{colsample\_bytree}; tập kiểm định cho dừng sớm.
+\end{itemize}
+
+\paragraph{Đầu ra.} Dãy cây với trọng số lá $w_j^\star$; dự đoán $F(x)=F_0+\eta\sum_tf_t(x)$; số cây tốt nhất theo
+dừng sớm.
+
+\paragraph{Luồng xử lý.}
+\begin{enumerate}
+\item Khởi tạo dự đoán $F_0$ (hằng số).
+\item Với mỗi vòng $t$: tính $g_i$, $h_i$ của mọi mẫu tại dự đoán hiện tại.
+\item Rút mẫu dòng (\texttt{subsample}) và tập cột cho cả cây (\texttt{colsample\_bytree}).
+\item Dựng cây tham lam: với mỗi đặc trưng đã sắp xếp, $G_L,H_L$ là tổng tích lũy; tính Gain cho mọi ngưỡng; chỉ nhận
+phép tách có $H_L,H_R\ge$ \texttt{min\_child\_weight}; mở rộng tới \texttt{max\_depth}.
+\item Cắt tỉa từ dưới lên: bỏ các phép tách có Gain $<0$ (giữ phép tách yếu nếu bên dưới có phép tách mạnh).
+\item Gán trọng số lá $w_j^\star=-\frac{G_j}{H_j+\lambda}$; cập nhật $F$ thành $F+\eta f_t$.
+\item Theo dõi sai số trên tập kiểm định; dừng khi 50 vòng liền không cải thiện.
+\end{enumerate}
+
+\paragraph{Ưu điểm.}
+\begin{itemize}
+\item Chính xác cao; bước Newton (dùng $h_i$) hội tụ nhanh hơn bậc một.
+\item Chính quy hóa sẵn trong mục tiêu ($\lambda$, $\gamma$), cắt tỉa có cơ sở lý thuyết (Gain).
+\item Thư viện XGBoost rất nhanh, hỗ trợ dữ liệu thiếu, song song theo đặc trưng.
+\end{itemize}
+
+\paragraph{Nhược điểm.}
+\begin{itemize}
+\item Nhiều siêu tham số nhất trong các phương pháp; cần tối ưu siêu tham số (D.4).
+\item Cần mất mát khả vi hai lần, lồi để $H_j+\lambda>0$.
+\item Bản tự cài bằng Python chậm hơn thư viện C++ khoảng 60 lần.
+\end{itemize}
+
+\paragraph{Trong đồ án.} \texttt{src/trees/} (\texttt{XGBLikeRegressor}, \texttt{XGBLikeClassifier}); khớp XGBoost
+\texttt{tree\_method="exact"} đến $10^{-4}$. Phần D: tốt nhất theo không gian (RMSE 0,2613), D.4 tối ưu siêu tham số
+cho XGBoost bằng lưới, ngẫu nhiên và TPE.
+
+% =============================================================================================
+\chapter{Luồng chứng minh (Phần B)}
+
+Mỗi mệnh đề được trình bày như một “thuật toán chứng minh”: đầu vào là các giả thiết, đầu ra là kết luận, luồng là
+các bước suy luận.
+
+\section{B.1 – Tính lõm của Gini, entropy; độ giảm tạp chất không âm}
+\paragraph{Đầu vào (giả thiết).} Một nút $t$ có tổng trọng số $w_t>0$, tách thành $t_L,t_R$ với $w_L,w_R>0$; tỷ lệ lớp
+$p(t)\in\Delta_K$; tạp chất $\phi$ là Gini $G$ hoặc entropy $H$.
+\paragraph{Đầu ra (kết luận).} $G$ và $H$ lõm chặt trên $\Delta_K$; $\Delta I\ge0$, dấu bằng khi và chỉ khi
+$p(t_L)=p(t_R)$.
+\paragraph{Luồng chứng minh.}
+\begin{enumerate}
+\item Gini: Hessian $\nabla^2G=-2I_K$ xác định âm, hoặc kiểm trực tiếp
+$G(\lambda p+(1-\lambda)q)-\lambda G(p)-(1-\lambda)G(q)=\lambda(1-\lambda)\|p-q\|^2>0$.
+\item Entropy: $h(x)=-x\log x$ có $h''=-1/x<0$ nên lõm chặt; $H$ là tổng các $h(p_k)$ nên lõm chặt.
+\item Viết tỷ lệ lớp của cha thành trung bình có trọng số của hai con: $p(t)=\lambda p(t_L)+(1-\lambda)p(t_R)$ với
+$\lambda=\frac{w_L}{w_t}$.
+\item Áp dụng tính lõm: $\phi(p(t))\ge\lambda\phi(p(t_L))+(1-\lambda)\phi(p(t_R))$, tức $\Delta I\ge0$.
+\item Lõm chặt cho điều kiện dấu bằng.
+\end{enumerate}
+\paragraph{Ý nghĩa.} Tiêu chí tách của CART luôn hợp lệ; nhưng vì mọi phép tách đều “có lợi” trên dữ liệu huấn luyện,
+biến nhiễu nhiều giá trị vẫn được chọn (C.3).
+\paragraph{Kiểm chứng số.} Phép tách gốc của cài đặt trùng phép tách tìm bằng vét cạn với cả ba tiêu chí.
+
+\section{B.2 – Phương sai của trung bình các ước lượng tương quan}
+\paragraph{Đầu vào.} $B$ biến ngẫu nhiên $T_1,\dots,T_B$ cùng phân phối, phương sai $\sigma^2$, tương quan đôi một
+$\rho$.
+\paragraph{Đầu ra.} $\Var\left(\frac1B\sum_bT_b\right)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$.
+\paragraph{Luồng chứng minh.}
+\begin{enumerate}
+\item Khai triển phương sai của tổng: $\Var(\sum_bT_b)=\sum_b\Var(T_b)+\sum_{b\ne c}\Cov(T_b,T_c)$.
+\item Thay $\Var=\sigma^2$ ($B$ số hạng) và $\Cov=\rho\sigma^2$ ($B(B-1)$ số hạng): được $B\sigma^2+B(B-1)\rho\sigma^2$.
+\item Chia cho $B^2$ và sắp xếp lại.
+\end{enumerate}
+\paragraph{Ý nghĩa.} Thêm cây chỉ triệt tiêu phần $\frac{1-\rho}{B}\sigma^2$; phần $\rho\sigma^2$ còn lại nên phải giảm
+tương quan giữa các cây – lý do rừng ngẫu nhiên lấy mẫu đặc trưng.
+\paragraph{Kiểm chứng số.} Tương quan trung bình giữa các cây của rừng ngẫu nhiên nhỏ hơn của bagging trên cùng dữ liệu.
+
+\section{B.3 – AdaBoost là cực tiểu từng bước mất mát mũ; cận sai số}
+\paragraph{Đầu vào.} Dữ liệu $y_i\in\{-1,+1\}$; mô hình cộng dồn $F_t=F_{t-1}+\alpha h$; mất mát mũ
+$L(F)=\sum_ie^{-y_iF(x_i)}$; các vòng có $\varepsilon_t\in(0,\frac12)$.
+\paragraph{Đầu ra.} (a) $h_t$ có $\varepsilon$ nhỏ nhất và $\alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$ là nghiệm
+tối ưu từng bước; (b) sai số huấn luyện $\le\prod_tZ_t\le\exp(-2\sum_t\gamma_t^2)$.
+\paragraph{Luồng chứng minh (a).}
+\begin{enumerate}
+\item Đặt $v_i=e^{-y_iF_{t-1}(x_i)}$; tách tổng theo mẫu đúng và sai: $L=V[(1-\varepsilon)e^{-\alpha}+\varepsilon e^{\alpha}]$.
+\item Với $\alpha>0$, biểu thức tăng theo $\varepsilon$ nên chọn $h$ có $\varepsilon$ nhỏ nhất.
+\item Hàm theo $\alpha$ lồi chặt; cho đạo hàm bằng 0 được $e^{2\alpha}=\frac{1-\varepsilon}{\varepsilon}$.
+\item Quy nạp: $v_i$ đã chuẩn hóa chính là $D_t(i)$.
+\end{enumerate}
+\paragraph{Luồng chứng minh (b).}
+\begin{enumerate}
+\item Thay $\alpha_t$ vào $Z_t$: $Z_t=2\sqrt{\varepsilon_t(1-\varepsilon_t)}$.
+\item Trải công thức cập nhật $T$ lần: $\frac1n\sum_ie^{-y_iF(x_i)}=\prod_tZ_t$.
+\item Chặn mất mát 0–1 bằng mất mát mũ: $\1\{\operatorname{sign}F(x_i)\ne y_i\}\le e^{-y_iF(x_i)}$.
+\item Với $\varepsilon_t=\frac12-\gamma_t$: $Z_t=\sqrt{1-4\gamma_t^2}\le e^{-2\gamma_t^2}$ (dùng $1-x\le e^{-x}$).
+\end{enumerate}
+\paragraph{Ý nghĩa.} Nếu mỗi bộ yếu tốt hơn đoán ngẫu nhiên ít nhất $\gamma$, sai số huấn luyện $\le e^{-2T\gamma^2}$.
+Hệ quả: sau cập nhật, mẫu sai và mẫu đúng mỗi nhóm có tổng trọng số $\frac12$ (dùng ở C.2).
+\paragraph{Kiểm chứng số.} 40 vòng trên dữ liệu thật: công thức $\alpha_t$, hai bất đẳng thức và tính chất “sai số
+$\frac12$ sau cập nhật” đều đúng.
+
+\section{B.4 – Trọng số lá và độ lợi tách bậc hai}
+\paragraph{Đầu vào.} Mất mát $\ell$ khả vi hai lần; dự đoán hiện tại $\hat y_i$; cây mới có cấu trúc $q$ cố định với $T$
+lá; phạt $\Omega(f)=\gamma T+\frac\lambda2\sum_jw_j^2$; $H_j+\lambda>0$.
+\paragraph{Đầu ra.} $w_j^\star=-\frac{G_j}{H_j+\lambda}$, giá trị tối ưu $-\frac12\sum_j\frac{G_j^2}{H_j+\lambda}+\gamma T$ và
+công thức Gain.
+\paragraph{Luồng chứng minh.}
+\begin{enumerate}
+\item Khai triển Taylor bậc hai: $\ell(y_i,\hat y_i+f_i)\approx\ell(y_i,\hat y_i)+g_if_i+\frac12h_if_i^2$.
+\item Bỏ hằng số, nhóm các mẫu theo lá: mục tiêu thành $\sum_j[G_jw_j+\frac12(H_j+\lambda)w_j^2]+\gamma T$.
+\item Mỗi lá là một parabol độc lập; cực tiểu của $aw+\frac b2w^2$ tại $w=-\frac ab$, giá trị $-\frac{a^2}{2b}$.
+\item Tách một lá thành $L,R$: thay một số hạng bằng hai số hạng, cộng thêm $\gamma$; hiệu trước trừ sau là Gain.
+\end{enumerate}
+\paragraph{Ý nghĩa.} Cho cách dựng cây của XGBoost: Gain thay cho $\Delta I$, $\lambda$ co trọng số lá, $\gamma$ là ngưỡng
+cắt tỉa. Với mất mát bình phương và $\lambda=0$, trở về tăng cường gradient bậc nhất.
+\paragraph{Kiểm chứng số.} Trọng số lá và Gain của cây gốc khớp công thức tính tay; cài đặt khớp XGBoost đến $10^{-4}$.
+
+\section{B.5 – Xác suất một mẫu nằm ngoài túi}
+\paragraph{Đầu vào.} Mẫu bootstrap gồm $n$ lần rút độc lập, đều, có hoàn lại từ $n$ mẫu.
+\paragraph{Đầu ra.} $\Pr(i\notin S_b)=\left(1-\frac1n\right)^n\to e^{-1}\approx0{,}368$; số cây mà mẫu $i$ ngoài túi có
+kỳ vọng $B\left(1-\frac1n\right)^n$.
+\paragraph{Luồng chứng minh.}
+\begin{enumerate}
+\item Mỗi lần rút, mẫu $i$ không được chọn với xác suất $1-\frac1n$; $n$ lần độc lập nên nhân lại.
+\item Dùng $-\frac{x}{1-x}\le\log(1-x)\le-x$ với $x=\frac1n$ để kẹp $n\log(1-\frac1n)$ giữa hai dãy cùng hội tụ về $-1$.
+\item Định lý kẹp và tính liên tục của hàm mũ cho giới hạn $e^{-1}$.
+\item Tính tuyến tính của kỳ vọng cho tỷ lệ ngoài túi; các cây độc lập cho phân phối nhị thức.
+\end{enumerate}
+\paragraph{Ý nghĩa.} Mỗi mẫu là dữ liệu kiểm tra “miễn phí” cho khoảng 37\% số cây – cơ sở của sai số OOB.
+\paragraph{Kiểm chứng số.} $n=442$, 200 cây: tỷ lệ ngoài túi thực nghiệm 0,3674 so với lý thuyết 0,3675.
+
+% =============================================================================================
+\chapter{Luồng làm bài tập (Phần C)}
+
+\section{C.1 – Dựng tay cây độ sâu 2 trên bảng PlayTennis}
+\paragraph{Đầu vào.} Bảng Quinlan 14 mẫu, 4 thuộc tính phân loại (Outlook, Temperature, Humidity, Wind), nhãn 9 Yes /
+5 No; tiêu chí: độ lợi thông tin và độ giảm Gini; độ sâu tối đa 2.
+\paragraph{Đầu ra.} Cây độ sâu 2 và bảng độ lợi của từng thuộc tính ở mỗi nút; so sánh hai tiêu chí và so với CART của
+nhóm.
+\paragraph{Luồng tính.}
+\begin{enumerate}
+\item Tính tạp chất gốc: $H(S)=0{,}652$ nat, $G(S)=0{,}459$.
+\item Với mỗi thuộc tính, chia 14 mẫu theo giá trị, tính tạp chất từng nhánh và trung bình có trọng số.
+\item Độ lợi = tạp chất gốc trừ trung bình đó. Outlook lớn nhất (IG 0,171; $\Delta G$ 0,116) nên làm gốc.
+\item Nhánh Overcast (4 Yes) thuần nhất: thành lá Yes.
+\item Nhánh Sunny (2Y, 3N): lặp lại bước 2–3, chọn Humidity (độ lợi 0,673, hai con thuần nhất).
+\item Nhánh Rain (3Y, 2N): chọn Wind (độ lợi 0,673).
+\item Kiểm tra cây trên 14 mẫu và chạy CART của nhóm (nhị phân, one-hot) để so sánh.
+\end{enumerate}
+\paragraph{Kết quả và bài học.} Hai tiêu chí cho cùng một cây, đúng 14/14 mẫu. CART nhị phân độ sâu 2 chỉ đúng 12/14 vì
+một phép tách nhiều nhánh bằng nhiều phép tách nhị phân; đổi lại CART tránh thiên lệch về thuộc tính nhiều giá trị.
+
+\section{C.2 – Ba vòng AdaBoost bằng tay}
+\paragraph{Đầu vào.} $x_i=i$, $i=1,\dots,10$; $y=(+,+,+,-,-,-,+,+,+,-)$; bộ học yếu là cây gốc
+“$s$ nếu $x\le\theta$, ngược lại $-s$”; $T=3$ vòng.
+\paragraph{Đầu ra.} Với mỗi vòng: cây gốc chọn được, $\varepsilon_t$, $\alpha_t$, $Z_t$, phân phối mới $D_{t+1}$; bộ
+phân loại cuối và đối chiếu sai số huấn luyện với cận B.3.
+\paragraph{Luồng tính (mỗi vòng).}
+\begin{enumerate}
+\item Thử mọi ngưỡng $\theta\in\{0{,}5;1{,}5;\dots;10{,}5\}$ và hai chiều $s=\pm1$, tính sai số có trọng số theo $D_t$.
+\item Chọn cây có $\varepsilon_t$ nhỏ nhất (hòa thì chọn ngưỡng nhỏ hơn).
+\item Tính $\alpha_t$ và $Z_t=2\sqrt{\varepsilon_t(1-\varepsilon_t)}$.
+\item Cập nhật nhanh nhờ hệ quả B.3: các mẫu sai chia đều tổng $\frac12$, các mẫu đúng chia đều tổng $\frac12$.
+\item Cộng dồn $F$, tính sai số huấn luyện và cận $\prod_{s\le t}Z_s$.
+\end{enumerate}
+\paragraph{Kết quả.} Vòng 1: “$+1$ nếu $x\le3{,}5$”, $\varepsilon_1=0{,}3$, $\alpha_1=0{,}4236$. Vòng 2: “$+1$ nếu
+$x\le9{,}5$”, $\varepsilon_2=0{,}2143$, $\alpha_2=0{,}6496$. Vòng 3: “$-1$ nếu $x\le6{,}5$”, $\varepsilon_3=0{,}1818$,
+$\alpha_3=0{,}7520$. $F=0{,}4236h_1+0{,}6496h_2+0{,}7520h_3$ đúng cả 10 điểm; cận giảm 0,9165 → 0,7521 → 0,5802.
+\paragraph{Bài học.} Ở vòng 2 sai số chưa giảm (vẫn 0,3) nhưng cận vẫn giảm: cận chặn trên, không phải sai số thật.
+Số tính tay khớp cài đặt đến 4 chữ số.
+
+\section{C.3 – Độ quan trọng của biến nhiễu nhiều giá trị}
+\paragraph{Đầu vào.} Dữ liệu căn hộ (12\,141 tin, 24 đặc trưng, mục tiêu $\log$ giá/m²) cộng thêm cột ID ngẫu nhiên (một
+hoán vị của $0,\dots,n-1$); chia ngẫu nhiên 80/20; rừng ngẫu nhiên 100 cây ($m=d/3$) và một mô hình XGBoost.
+\paragraph{Đầu ra.} Ba bảng xếp hạng độ quan trọng (MDI, hoán vị, SHAP) và hạng của cột ID trong mỗi bảng.
+\paragraph{Luồng tính.}
+\begin{enumerate}
+\item Thêm cột ID, chia dữ liệu, huấn luyện rừng trên tập huấn luyện.
+\item MDI: cộng độ giảm tạp chất của các nút tách theo từng đặc trưng (trên dữ liệu huấn luyện), chuẩn hóa.
+\item Hoán vị: trên tập kiểm tra, xáo trộn từng cột 5 lần, đo mức tăng MSE trung bình.
+\item SHAP: huấn luyện XGBoost, tính $\frac1n\sum_i|\phi_j(x_i)|$ trên tập kiểm tra.
+\item So sánh hạng của ID trong ba bảng.
+\end{enumerate}
+\paragraph{Kết quả và bài học.} ID đứng hạng 3/25 theo MDI (bị đánh lừa), 25/25 theo hoán vị ($\Delta$MSE $\approx0$) và
+12/25 theo SHAP. Nguyên nhân theo B.1: mọi phép tách đều có $\Delta I\ge0$ trên dữ liệu huấn luyện. Phần D vì vậy dùng
+SHAP và hoán vị, không dùng MDI.
+
+\section{C.4 – Sai số OOB theo số cây so với kiểm định chéo}
+\paragraph{Đầu vào.} Cùng dữ liệu căn hộ; rừng ngẫu nhiên $B=100$, $m=d/3$, \texttt{min\_samples\_leaf}$=3$; 5 seed.
+\paragraph{Đầu ra.} Hai đường RMSE theo số cây $b$: OOB và kiểm định chéo 5 phần gập (trung bình $\pm$ độ lệch chuẩn).
+\paragraph{Luồng tính.}
+\begin{enumerate}
+\item OOB: huấn luyện một rừng trên toàn bộ dữ liệu; sau mỗi cây $b$, dự đoán mỗi mẫu bằng các cây (trong $b$ cây đầu)
+mà nó ngoài túi; tính RMSE. Lặp 5 seed.
+\item CV: chia 5 phần gập; với mỗi phần, huấn luyện rừng 100 cây trên 4 phần còn lại, đánh giá rừng gồm $b$ cây đầu;
+lấy trung bình 5 phần. Lặp 5 cách chia.
+\item Vẽ hai đường theo $b=1,\dots,100$ và so sánh.
+\end{enumerate}
+\paragraph{Kết quả.} $b=5$: OOB 0,2493, CV 0,2154. $b=100$: OOB 0,1949, CV 0,1979.
+\paragraph{Bài học.} Ít cây thì OOB bi quan vì theo B.5 mỗi mẫu chỉ ngoài túi của khoảng $0{,}37b$ cây. Đủ cây ($b\approx50$)
+thì OOB khớp CV với chi phí một lần huấn luyện thay vì 5. Với dữ liệu có cấu trúc không gian, thời gian như Phần D, OOB
+lạc quan và không thay thế được kiểm định theo nhóm.
+
+\end{document}
